@@ -96,13 +96,13 @@ Use one Next.js project deployed on Vercel. The browser holds the loaded night a
 | --- | --- |
 | Framework | Next.js (App Router), TypeScript, strict mode |
 | UI | Tailwind CSS, shadcn/ui, lucide-react icons, Noto Sans Bengali via `next/font` |
-| AI | Vercel AI SDK (`ai` package) with `generateObject` and zod schemas; the provider package that matches your key (for example `@ai-sdk/openai`, `@ai-sdk/google` or `@ai-sdk/anthropic`) |
+| AI | Vercel AI SDK (`ai` package) with `generateObject` and zod schemas; the `@ai-sdk/google` provider with Gemini 3.8 Flash (`gemini-3.8-flash`, free tier) |
 | Graph | React Flow (`@xyflow/react`) |
 | State | Zustand, saved to `localStorage` |
 | Tests | vitest |
 | Hosting | Vercel, deployed from GitHub on every push |
 
-**Environment variables** (`.env.local` locally, the Vercel dashboard in production): `AI_MODEL` (the model id), the provider’s key variable (for example `OPENAI_API_KEY`), and `AI_COST_PER_1K_TOKENS` (optional, for the cost display). Commit a `.env.example` with placeholder values.
+**Environment variables** (`.env.local` locally, the Vercel dashboard in production): `AI_MODEL` (the model id), `GOOGLE_GENERATIVE_AI_API_KEY`, and `AI_COST_INPUT_PER_1M` and `AI_COST_OUTPUT_PER_1M` (optional, US dollars per million tokens, for the cost display). Commit a `.env.example` with placeholder values.
 
 **Folder structure:**
 
@@ -245,7 +245,9 @@ Notice the honest cases: CASE-3 and CASE-7 carry “good” signals and no high 
 
 The app makes six kinds of AI call, each small, each returning validated JSON, and each with a fallback. Together they are the “several real AI steps” the rubric asks for: read the memo, judge the case, plan the next action, explain a network, translate a rule, and improve the rules.
 
-**The shared helper (`lib/ai/client.ts`):** one function, `callJSON(name, system, user, schema)`. It calls `generateObject` with the zod schema at temperature 0, aborts after 20 seconds, retries once on an error or invalid output, and returns `{ ok: true, data, usage, ms }` or `{ ok: false, error }`. It records tokens and milliseconds per call for the scorecard’s cost and speed figures. All system prompts live in `lib/ai/prompts.ts`.
+**The shared helper (`lib/ai/client.ts`):** one function, `callJSON(name, system, user, schema)`. It calls `generateObject` with the zod schema (no `temperature`; control depth with the provider option `thinkingConfig.thinkingLevel`, starting at `medium` for the brief and `low` for the memo, and measure both against the 20-second limit), aborts after 20 seconds, retries once on an error or invalid output, and returns `{ ok: true, data, usage, ms }` or `{ ok: false, error }`. It records tokens and milliseconds per call for the scorecard’s cost and speed figures. All system prompts live in `lib/ai/prompts.ts`.
+
+**Free-tier limits:** the free Gemini tier caps requests per minute and per day. A “too many requests” answer (429) is not a failed brief: the background prefetch waits and tries again, slowing down instead of using up its one retry. If the daily limit is reached, show the normal “AI unavailable” fallback. Never repeat a call whose result is cached.
 
 **Caching and prefetch:** when a night loads, fetch the memo reading and then the brief for every case in the background, 3 cases at a time. Cache each result in the store by case id plus a hash of its input, so a reload does not pay again. The queue shows a small spinner on cases still being processed.
 
@@ -443,7 +445,7 @@ Visible only when “Show evaluation” is on. `lib/eval.ts` is the only file th
 
 - **Accuracy:** AI verdict against truth for each case, with a per-case table (case, AI verdict, truth verdict, match, family match), overall accuracy, and a 3 × 3 table of FRAUD, LEGIT and NEED\_MORE\_INFO.
 - **Trust:** total unsupported claims found by the claim checker.
-- **Speed and cost:** average milliseconds per brief, and average tokens and estimated cost per case (using `AI_COST_PER_1K_TOKENS`).
+- **Speed and cost:** average milliseconds per brief, and average tokens and estimated cost per case (using `AI_COST_INPUT_PER_1M` and `AI_COST_OUTPUT_PER_1M`).
 - **Humans:** how often analysts agreed with the AI, and average seconds per decision against 360.
 - **“Re-run all briefs”** button, and “No answer key in this file” when a night has no truth.
 

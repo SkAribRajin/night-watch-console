@@ -25,8 +25,8 @@ The app does not call an AI model yet, so it runs without any keys for now.
 | Variable | Purpose |
 | --- | --- |
 | `AI_MODEL` | Model id used for AI calls |
-| Provider key, for example `OPENAI_API_KEY` | API key, read only on the server |
-| `AI_COST_PER_1K_TOKENS` | Optional, for the cost display |
+| `GOOGLE_GENERATIVE_AI_API_KEY` | API key from Google AI Studio (free tier), read only on the server |
+| `AI_COST_INPUT_PER_1M`, `AI_COST_OUTPUT_PER_1M` | Optional, US dollars per million tokens, for the cost display |
 
 ## Commands
 

@@ -34,13 +34,13 @@ Use one Next.js project deployed on Vercel. The browser holds the loaded night a
 | --- | --- |
 | Framework | Next.js (App Router), TypeScript, strict mode |
 | UI | Tailwind CSS, shadcn/ui, lucide-react icons, Noto Sans Bengali via `next/font` |
-| AI | Vercel AI SDK (`ai` package) with `generateObject` and zod schemas; the provider package that matches your key (for example `@ai-sdk/openai`, `@ai-sdk/google` or `@ai-sdk/anthropic`) |
+| AI | Vercel AI SDK (`ai` package) with `generateObject` and zod schemas; the `@ai-sdk/google` provider with Gemini 3.8 Flash (`gemini-3.8-flash`, free tier) |
 | Graph | React Flow (`@xyflow/react`) |
 | State | Zustand, saved to `localStorage` |
 | Tests | vitest |
 | Hosting | Vercel, deployed from GitHub on every push |
 
-**Environment variables** (`.env.local` locally, the Vercel dashboard in production): `AI_MODEL` (the model id), the provider’s key variable (for example `OPENAI_API_KEY`), and `AI_COST_PER_1K_TOKENS` (optional, for the cost display). Commit a `.env.example` with placeholder values.
+**Environment variables** (`.env.local` locally, the Vercel dashboard in production): `AI_MODEL` (the model id), `GOOGLE_GENERATIVE_AI_API_KEY`, and `AI_COST_INPUT_PER_1M` and `AI_COST_OUTPUT_PER_1M` (optional, US dollars per million tokens, for the cost display). Commit a `.env.example` with placeholder values.
 
 **Folder structure:**
 

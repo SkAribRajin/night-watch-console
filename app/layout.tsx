@@ -1,0 +1,27 @@
+import type { Metadata } from "next";
+import { Geist, Noto_Sans_Bengali } from "next/font/google";
+import { TopBar } from "@/components/TopBar";
+import { cn } from "@/lib/utils";
+import "./globals.css";
+
+const geist = Geist({ subsets: ["latin"], variable: "--font-sans" });
+const notoBengali = Noto_Sans_Bengali({
+  subsets: ["bengali"],
+  variable: "--font-noto-bengali",
+});
+
+export const metadata: Metadata = {
+  title: { default: "Night Watch Console", template: "%s · Night Watch Console" },
+  description: "Decide held transactions with evidence and checked AI briefs.",
+};
+
+export default function RootLayout({ children }: LayoutProps<"/">) {
+  return (
+    <html lang="en" className={cn("font-sans", geist.variable, notoBengali.variable)}>
+      <body className="min-h-screen antialiased">
+        <TopBar />
+        <main className="mx-auto max-w-7xl px-4 py-8">{children}</main>
+      </body>
+    </html>
+  );
+}

@@ -1,24 +1,57 @@
 import { create } from "zustand";
 import { createJSONStorage, persist } from "zustand/middleware";
+import type { AiSuccess } from "./ai/result";
 import { safeLocalStorage } from "./storage";
-import type { Night } from "./types";
+import type { Brief, MemoReading, MemoRisk, Night } from "./types";
+
+/** An AI answer with the fingerprint of the input it was given. */
+export type Saved<T> = AiSuccess<T> & { input: string };
+
+/** What the AI has said about one case. */
+export type CaseAi = { memo?: Saved<MemoReading>; brief?: Saved<Brief> };
+
+/** working: being read now or waiting its turn. failed: the last try gave no brief. */
+export type CaseAiStatus = "working" | "failed";
+
+/** How the most recent AI call went, for the dot in the top bar. */
+export type AiHealth = "unknown" | "working" | "slow" | "unavailable";
 
 type NightStore = {
   /** The loaded night, without its answer key, or null before one is loaded. */
   night: Night | null;
+  /** AI answers by caseKey(), kept across reloads and nights so none is paid for twice. */
+  ai: Record<string, CaseAi>;
+  aiStatus: Record<string, CaseAiStatus | undefined>;
+  aiHealth: AiHealth;
   setNight: (night: Night) => void;
 };
 
+export const caseKey = (night: Night, caseId: string) => `${night.night}/${caseId}`;
+
+/** The memo risks known so far, by case id, for buildQueue(). */
+export function memoRisks(night: Night, ai: Record<string, CaseAi>): Record<string, MemoRisk> {
+  const risks: Record<string, MemoRisk> = {};
+  for (const { case_id } of night.held) {
+    const risk = ai[caseKey(night, case_id)]?.memo?.data.risk;
+    if (risk) risks[case_id] = risk;
+  }
+  return risks;
+}
+
 export const useNightStore = create<NightStore>()(
   persist(
-    (set) => ({
+    (set): NightStore => ({
       night: null,
+      ai: {},
+      aiStatus: {},
+      aiHealth: "unknown",
       setNight: (night) => set({ night }),
     }),
     {
       name: "night-watch",
       version: 1,
       storage: createJSONStorage(() => safeLocalStorage),
+      partialize: ({ night, ai }) => ({ night, ai }),
     },
   ),
 );

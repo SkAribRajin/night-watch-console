@@ -5,12 +5,20 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { formatNightRange } from "@/lib/format";
 import { NAV_LINKS } from "@/lib/nav";
-import { useNightStore } from "@/lib/store";
+import { useNightStore, type AiHealth } from "@/lib/store";
 import { cn } from "@/lib/utils";
+
+const HEALTH: Record<AiHealth, { style: string; label: string }> = {
+  unknown: { style: "bg-neutral-300", label: "AI idle" },
+  working: { style: "bg-green-500", label: "AI working" },
+  slow: { style: "bg-amber-500", label: "AI slow" },
+  unavailable: { style: "bg-red-500", label: "AI unavailable" },
+};
 
 export function TopBar() {
   const pathname = usePathname();
   const night = useNightStore((state) => state.night);
+  const health = HEALTH[useNightStore((state) => state.aiHealth)];
 
   return (
     <header className="border-b bg-card">
@@ -39,8 +47,14 @@ export function TopBar() {
           })}
         </nav>
         {night && (
-          <p className="ml-auto text-sm text-muted-foreground">
-            {night.night} · {formatNightRange(night)}
+          <p className="ml-auto flex flex-wrap items-center gap-x-4 text-sm text-muted-foreground">
+            <span className="flex items-center gap-1.5">
+              <span className={cn("size-2 rounded-full", health.style)} aria-hidden />
+              {health.label}
+            </span>
+            <span>
+              {night.night} · {formatNightRange(night)}
+            </span>
           </p>
         )}
       </div>

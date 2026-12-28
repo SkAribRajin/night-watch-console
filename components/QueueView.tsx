@@ -1,9 +1,10 @@
 "use client";
 
+import { LoaderCircle } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useMemo, type MouseEvent } from "react";
-import { CallFirstBadge, SeverityBadge, StatusBadge } from "@/components/Badges";
+import { CallFirstBadge, SeverityBadge, StatusBadge, VerdictBadge } from "@/components/Badges";
 import { RequireNight } from "@/components/RequireNight";
 import {
   Tooltip,
@@ -13,6 +14,7 @@ import {
 } from "@/components/ui/tooltip";
 import { buildQueue, type HoldingRule, type QueueRow } from "@/lib/cases";
 import { formatNumber, maskName } from "@/lib/format";
+import { caseKey, memoRisks, useNightStore, type CaseAi, type CaseAiStatus } from "@/lib/store";
 import type { Night } from "@/lib/types";
 
 const COLUMNS = ["Case", "Customer", "Amount (Taka)", "Type", "Held by", "Signals", "AI suggestion", "Status"];
@@ -22,7 +24,9 @@ export function QueueView() {
 }
 
 function Queue({ night }: { night: Night }) {
-  const rows = useMemo(() => buildQueue(night), [night]);
+  const ai = useNightStore((state) => state.ai);
+  const aiStatus = useNightStore((state) => state.aiStatus);
+  const rows = useMemo(() => buildQueue(night, {}, memoRisks(night, ai)), [night, ai]);
   const open = rows.filter(({ status }) => status === "OPEN").length;
 
   if (rows.length === 0) {
@@ -50,7 +54,12 @@ function Queue({ night }: { night: Night }) {
           </thead>
           <tbody>
             {rows.map((row) => (
-              <Row key={row.caseId} row={row} />
+              <Row
+                key={row.caseId}
+                row={row}
+                brief={ai[caseKey(night, row.caseId)]?.brief}
+                status={aiStatus[caseKey(night, row.caseId)]}
+              />
             ))}
           </tbody>
         </table>
@@ -59,7 +68,9 @@ function Queue({ night }: { night: Night }) {
   );
 }
 
-function Row({ row }: { row: QueueRow }) {
+type RowProps = { row: QueueRow; brief: CaseAi["brief"]; status: CaseAiStatus | undefined };
+
+function Row({ row, brief, status }: RowProps) {
   const router = useRouter();
   const href = `/case/${encodeURIComponent(row.caseId)}`;
 
@@ -99,12 +110,26 @@ function Row({ row }: { row: QueueRow }) {
           <span className="text-muted-foreground">none high</span>
         )}
       </td>
-      <td className="px-3 py-2.5 whitespace-nowrap text-muted-foreground">Not available yet</td>
+      <td className="px-3 py-2.5 whitespace-nowrap text-muted-foreground">
+        <Suggestion brief={brief} status={status} />
+      </td>
       <td className="px-3 py-2.5">
         <StatusBadge status={row.status} />
       </td>
     </tr>
   );
+}
+
+function Suggestion({ brief, status }: Omit<RowProps, "row">) {
+  if (brief) {
+    return (
+      <>
+        <VerdictBadge verdict={brief.data.verdict} /> {brief.data.confidence}
+      </>
+    );
+  }
+  if (status === "failed") return "AI unavailable";
+  return <LoaderCircle className="size-4 animate-spin" role="status" aria-label="AI is reading" />;
 }
 
 /** A masked name that shows itself on hover, or on keyboard focus or tap. */

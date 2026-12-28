@@ -3,8 +3,9 @@
 A web app that helps a bank's night-shift fraud analysts decide held transactions quickly, with AI
 briefs checked against the data. It also gives the risk desk a place to test English rules.
 
-**Status:** Phase 3 (queue and case page). You can load a night, work through its held cases and
-read the evidence behind each one. The AI brief, decisions, network and rule lab are still to come.
+**Status:** Phase 4 (AI memo reading and briefs). Load a night and the AI reads every held case in
+the background: it translates the memo and suggests a verdict with reasons that cite events. The
+claim checker, masking, decisions, network and rule lab are still to come.
 Features arrive phase by phase, as planned in [docs/BUILD_SPEC.md](docs/BUILD_SPEC.md).
 
 Two made-up nights are included: `data/night-42.json` (the sample) and `data/night-43.json` (upload
@@ -20,11 +21,13 @@ cp .env.example .env.local   # then fill in your values
 npm run dev                  # http://localhost:3000
 ```
 
-The app does not call an AI model yet, so it runs without any keys for now.
+Without a key the app still works: every case shows its evidence, and the AI brief says it is
+unavailable.
 
 | Variable | Purpose |
 | --- | --- |
 | `AI_MODEL` | Model id used for AI calls |
+| `AI_FALLBACK_MODEL` | Optional: faster model used when the main one is busy, slow or invalid |
 | `GOOGLE_GENERATIVE_AI_API_KEY` | API key from Google AI Studio (free tier), read only on the server |
 | `AI_COST_INPUT_PER_1M`, `AI_COST_OUTPUT_PER_1M` | Optional, US dollars per million tokens, for the cost display |
 

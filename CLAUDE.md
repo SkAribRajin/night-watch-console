@@ -40,7 +40,7 @@ Use one Next.js project deployed on Vercel. The browser holds the loaded night a
 | Tests | vitest |
 | Hosting | Vercel, deployed from GitHub on every push |
 
-**Environment variables** (`.env.local` locally, the Vercel dashboard in production): `AI_MODEL` (the model id), `GOOGLE_GENERATIVE_AI_API_KEY`, and `AI_COST_INPUT_PER_1M` and `AI_COST_OUTPUT_PER_1M` (optional, US dollars per million tokens, for the cost display). Commit a `.env.example` with placeholder values.
+**Environment variables** (`.env.local` locally, the Vercel dashboard in production): `AI_MODEL` (the model id), `AI_FALLBACK_MODEL` (optional, the faster backup model), `GOOGLE_GENERATIVE_AI_API_KEY`, and `AI_COST_INPUT_PER_1M` and `AI_COST_OUTPUT_PER_1M` (optional, US dollars per million tokens, for the cost display). Commit a `.env.example` with placeholder values.
 
 **Folder structure:**
 

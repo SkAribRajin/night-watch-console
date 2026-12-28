@@ -164,3 +164,52 @@ export type Signal = {
   severity: Severity;
   evidence_seqs: number[];
 };
+
+export const memoPatternSchema = z.enum([
+  "PRIZE_LOTTERY",
+  "URGENCY_PRESSURE",
+  "AUTHORITY_IMPERSONATION",
+  "FAMILY_EMERGENCY",
+  "INVESTMENT",
+  "BUSINESS_PURPOSE",
+  "NONE",
+]);
+
+/** What the AI read in one memo. */
+export const memoReadingSchema = z.object({
+  language: z.enum(["bn", "banglish", "en", "mixed"]),
+  english_meaning: z.string(),
+  signals: z.array(
+    z.object({
+      phrase: z.string().describe("Copied exactly from the memo"),
+      pattern: memoPatternSchema,
+      explanation: z.string(),
+    }),
+  ),
+  risk: memoRiskSchema,
+  what_would_confirm: z.string(),
+});
+
+const citedClaim = z.object({ text: z.string(), seqs: z.array(z.number().int()) });
+
+/** The AI's brief on one held case. */
+export const briefSchema = z.object({
+  verdict: verdictSchema,
+  family: z.enum([
+    "ACCOUNT_TAKEOVER",
+    "MULE_ACTIVITY",
+    "SOCIAL_ENGINEERING_SCAM",
+    "CARD_TESTING",
+    "DORMANT_REACTIVATION",
+    "NONE",
+  ]),
+  confidence: z.enum(["high", "medium", "low"]),
+  summary: z.string().describe("At most 2 sentences"),
+  reasons: z.array(citedClaim).max(4),
+  counter_evidence: z.array(citedClaim),
+  unknowns: z.array(z.string()),
+  next_action: z.string(),
+});
+
+export type MemoReading = z.infer<typeof memoReadingSchema>;
+export type Brief = z.infer<typeof briefSchema>;

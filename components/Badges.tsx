@@ -1,5 +1,5 @@
 import type { CaseStatus } from "@/lib/cases";
-import type { Severity } from "@/lib/types";
+import type { MemoRisk, Severity, Verdict } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
 const RED = "bg-red-100 text-red-800";
@@ -23,6 +23,20 @@ export function SeverityBadge({ severity }: { severity: Severity }) {
 
 export function StatusBadge({ status }: { status: CaseStatus }) {
   return <span className={cn(BADGE, STATUS_STYLE[status])}>{status.replaceAll("_", " ")}</span>;
+}
+
+const RISK_STYLE: Record<MemoRisk, string> = { high: RED, medium: AMBER, low: GREY, none: GREEN };
+
+export function RiskBadge({ risk }: { risk: MemoRisk }) {
+  return <span className={cn(BADGE, RISK_STYLE[risk])}>{risk === "none" ? "no" : risk} scam risk</span>;
+}
+
+export function VerdictBadge({ verdict, large }: { verdict: Verdict; large?: boolean }) {
+  return (
+    <span className={cn(BADGE, STATUS_STYLE[verdict], large && "px-2.5 py-1 text-base font-semibold")}>
+      {verdict.replaceAll("_", " ")}
+    </span>
+  );
 }
 
 /** Marks an elderly customer whose memo looks like a scam in progress. */

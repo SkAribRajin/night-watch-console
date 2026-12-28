@@ -2,15 +2,19 @@
 
 import { ArrowLeft } from "lucide-react";
 import Link from "next/link";
-import { useMemo, type ReactNode } from "react";
+import { useMemo } from "react";
 import { SeverityBadge } from "@/components/Badges";
-import { Memo } from "@/components/Memo";
+import { BriefCard } from "@/components/BriefCard";
+import { Card } from "@/components/Card";
+import { MemoCard } from "@/components/MemoCard";
 import { RequireNight } from "@/components/RequireNight";
 import { SeqChip } from "@/components/SeqChip";
 import { Timeline } from "@/components/Timeline";
+import { retryCase } from "@/lib/ai/prefetch";
 import { getCaseFile, type CaseFile } from "@/lib/cases";
 import { memoOf } from "@/lib/describe";
 import { formatCount, formatTaka } from "@/lib/format";
+import { caseKey, useNightStore } from "@/lib/store";
 import type { Night } from "@/lib/types";
 
 export function CaseView({ caseId }: { caseId: string }) {
@@ -29,6 +33,9 @@ export function CaseView({ caseId }: { caseId: string }) {
 
 function Case({ night, caseId }: { night: Night; caseId: string }) {
   const file = useMemo(() => getCaseFile(night, caseId), [night, caseId]);
+  const key = caseKey(night, caseId);
+  const ai = useNightStore((state) => state.ai[key]);
+  const status = useNightStore((state) => state.aiStatus[key]);
   if (!file) {
     return (
       <p className="text-muted-foreground">
@@ -62,30 +69,16 @@ function Case({ night, caseId }: { night: Night; caseId: string }) {
           )}
         </div>
 
-        <Card title="AI brief">
-          <p className="text-sm text-muted-foreground">
-            No AI brief yet. Decide from the evidence: the timeline and signals are complete.
-          </p>
-        </Card>
+        <BriefCard brief={ai?.brief} status={status} onRetry={() => void retryCase(night, caseId)} />
 
         <div className="space-y-6">
           <SignalCard signals={file.signals} />
-          <MemoCard memo={memoOf(event)} />
+          <MemoCard memo={memoOf(event)} reading={ai?.memo?.data} status={status} />
           <LinkedCard linked={file.linked} />
           <RulesCard rules={file.rules} />
         </div>
       </div>
     </>
-  );
-}
-
-function Card({ title, note, children }: { title: string; note?: string; children: ReactNode }) {
-  return (
-    <section className="rounded-lg border bg-card p-4">
-      <h2 className="font-semibold">{title}</h2>
-      {note && <p className="text-xs text-muted-foreground">{note}</p>}
-      <div className="mt-3">{children}</div>
-    </section>
   );
 }
 
@@ -132,23 +125,6 @@ function SignalCard({ signals }: { signals: CaseFile["signals"] }) {
           </li>
         ))}
       </ul>
-    </Card>
-  );
-}
-
-function MemoCard({ memo }: { memo: string | null }) {
-  return (
-    <Card title="Memo">
-      {memo ? (
-        <>
-          <p className="text-lg break-words">
-            <Memo text={memo} />
-          </p>
-          <p className="mt-2 text-sm text-muted-foreground">English meaning: not available yet.</p>
-        </>
-      ) : (
-        <p className="text-sm text-muted-foreground">This transaction has no memo.</p>
-      )}
     </Card>
   );
 }

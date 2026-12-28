@@ -148,3 +148,15 @@ export type HeldCase = z.infer<typeof heldCaseSchema>;
 export type Night = z.infer<typeof nightSchema>;
 export type Verdict = z.infer<typeof verdictSchema>;
 export type Truth = z.infer<typeof truthSchema>;
+
+export type Severity = "high" | "medium" | "low" | "good";
+
+/** One fact about an event, in plain English, with the events that prove it. */
+export type Signal = {
+  id: string;
+  label: string;
+  value: number | string | boolean;
+  /** "good" is a sign of legitimacy. */
+  severity: Severity;
+  evidence_seqs: number[];
+};

@@ -3,8 +3,8 @@
 A web app that helps a bank's night-shift fraud analysts decide held transactions quickly, with AI
 briefs checked against the data. It also gives the risk desk a place to test English rules.
 
-**Status:** Phase 1 (data loading). The home page loads and checks a night file; the other pages are
-still empty. Features arrive phase by phase, as planned in [docs/BUILD_SPEC.md](docs/BUILD_SPEC.md).
+**Status:** Phase 2 (signal engine). The home page loads and checks a night file, and
+`lib/signals.ts` works out the risk signals of every event; the other pages are still empty. Features arrive phase by phase, as planned in [docs/BUILD_SPEC.md](docs/BUILD_SPEC.md).
 
 Two made-up nights are included: `data/night-42.json` (the sample) and `data/night-43.json` (upload
 it to try a different night).

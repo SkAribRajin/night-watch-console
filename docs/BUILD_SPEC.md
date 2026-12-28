@@ -216,7 +216,7 @@ Return only the signals that apply, high severity first, then medium, low and go
 | `location` | events with `geo` | `geo` differs from `home_geo` (away) or equals it (at home) | away: medium; at home: good |
 | `payee_status` | TRANSFER | `first_seen` null: new payee. Otherwise known for N days (calendar days in Dhaka) | new: medium; known: good |
 | `amount_vs_average` | money-out | floor(amount × 100 / max(1, avg\_monthly\_out)), as a percentage | high if 500 or more, medium if 200 or more, else low |
-| `pass_through` | money-out | The account received money in the 60 minutes before; money-out from the account since that credit, including this event, is at least 80% of it; and the credit was a transfer from another account **or** the account is under 90 days old | high |
+| `pass_through` | money-out | Total in = the sum of qualifying credits in the 60 minutes before: transfers from other accounts always; a salary or remittance only if the account is under 90 days old. Total out = the sum of money-out from the account since the first of those credits, including this event. Applies when total out is between 80% and 150% of total in. Evidence: all those credits and payments | high |
 | `mfs_agents_90m` | MFS\_CASHOUT | Distinct `agent_id` values among this account’s cash-outs in the 90 minutes before, counting this one | high if 3 or more |
 | `small_card_tests_10m` | CARD\_TXN | Same card’s payments of 100 Taka or less in the 10 minutes before | high if 3 or more |
 | `foreign_merchant` | CARD\_TXN | `merchant.country` is not “BD” | medium |
@@ -410,7 +410,7 @@ These three pages carry the “wow” of the demo: the app sees across cases, fi
 
 **Graph:** nodes are bank accounts (A-), outside accounts (X-), MFS agents (AG-), and money sources (a remittance country or a salary payer). Edges are TRANSFER (account to account), MFS\_CASHOUT (account to agent), and REMITTANCE\_IN or SALARY\_CREDIT (source to account). Each edge is labelled with the amount and time. Accounts with a held case get a red outline; draw it with React Flow, laid out left to right in time order.
 
-**Chain detection, in code:** an account *forwards* money when, within 60 minutes after receiving it, it sends out at least 80% of what it received. Report a chain only when money passes through **at least 2 forwarding accounts** at this bank in a row. One forwarding account is normal life: a salary followed by a payment (CASE-1’s account) or a remittance followed by a hospital bill (CASE-7) must not be reported. Expected on night-42, exactly one chain:
+**Chain detection, in code:** an account *forwards* money when the total it sends out within 60 minutes after receiving is between 80% and 150% of the total it received in that time. Several senders into one account still form one chain (a fan-in). Report a chain only when money passes through **at least 2 forwarding accounts** at this bank in a row. One forwarding account is normal life: a salary followed by a payment (CASE-1’s account) or a remittance followed by a hospital bill (CASE-7) must not be reported. Expected on night-42, exactly one chain:
 
 > Remittance from MY, 70,000 (seq 14) → A-203 → 68,000 (seq 15) → A-207 → 67,000 (seq 16) → A-208 → cash-outs of 30,000 at AG-17 (17), 20,000 at AG-22 (18) and 17,000 at AG-31 (19). From 21:30 to 21:43: 13 minutes.
 

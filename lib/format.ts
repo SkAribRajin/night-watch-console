@@ -11,3 +11,10 @@ export function formatNightRange({ night_start, night_end }: Night): string {
   const endDay = day.format(end) === day.format(start) ? "" : `${day.format(end)}, `;
   return `${day.format(start)}, ${time.format(start)}–${endDay}${time.format(end)}`;
 }
+
+const wholeNumber = new Intl.NumberFormat("en-US");
+
+/** "95,000 Taka" */
+export function formatTaka(amount: number): string {
+  return `${wholeNumber.format(amount)} Taka`;
+}

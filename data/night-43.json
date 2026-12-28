@@ -1,0 +1,889 @@
+{
+  "night": "N-43",
+  "description": "Second mock night (synthetic). Byte City Bank, a January Thursday that runs past midnight.",
+  "night_start": "2027-01-07T22:00:00+06:00",
+  "night_end": "2027-01-08T00:30:00+06:00",
+  "customers": [
+    {
+      "id": "C-301",
+      "name": "Farhana Sultana",
+      "segment": "SALARIED",
+      "age_band": "26-35",
+      "account_id": "A-301",
+      "home_geo": "Cumilla",
+      "avg_monthly_out": 40000,
+      "account_age_days": 1100,
+      "last_active_days": 1,
+      "balance_start": 210000
+    },
+    {
+      "id": "C-302",
+      "name": "Abdul Gafur",
+      "segment": "ELDERLY",
+      "age_band": "60+",
+      "account_id": "A-302",
+      "home_geo": "Rangpur",
+      "avg_monthly_out": 10000,
+      "account_age_days": 5400,
+      "last_active_days": 4,
+      "balance_start": 320000
+    },
+    {
+      "id": "C-303",
+      "name": "Sumon Das",
+      "segment": "GENERAL",
+      "age_band": "26-35",
+      "account_id": "A-303",
+      "home_geo": "Barishal",
+      "avg_monthly_out": 8000,
+      "account_age_days": 35,
+      "last_active_days": 0,
+      "balance_start": 1500
+    },
+    {
+      "id": "C-304",
+      "name": "Delwar Hossain",
+      "segment": "BUSINESS",
+      "age_band": "46-59",
+      "account_id": "A-304",
+      "home_geo": "Narayanganj",
+      "avg_monthly_out": 600000,
+      "account_age_days": 3600,
+      "last_active_days": 0,
+      "balance_start": 3100000
+    },
+    {
+      "id": "C-305",
+      "name": "Rokeya Begum",
+      "segment": "ELDERLY",
+      "age_band": "60+",
+      "account_id": "A-305",
+      "home_geo": "Mymensingh",
+      "avg_monthly_out": 15000,
+      "account_age_days": 4800,
+      "last_active_days": 2,
+      "balance_start": 95000
+    },
+    {
+      "id": "C-306",
+      "name": "Imran Kabir",
+      "segment": "SALARIED",
+      "age_band": "36-45",
+      "account_id": "A-306",
+      "home_geo": "Dhaka",
+      "avg_monthly_out": 35000,
+      "account_age_days": 2100,
+      "last_active_days": 0,
+      "balance_start": 64000
+    },
+    {
+      "id": "C-307",
+      "name": "Sharmin Akter",
+      "segment": "EXPAT_FAMILY",
+      "age_band": "36-45",
+      "account_id": "A-307",
+      "home_geo": "Noakhali",
+      "avg_monthly_out": 30000,
+      "account_age_days": 2700,
+      "last_active_days": 1,
+      "balance_start": 40000
+    },
+    {
+      "id": "C-308",
+      "name": "Nayeem Islam",
+      "segment": "STUDENT",
+      "age_band": "18-25",
+      "account_id": "A-308",
+      "home_geo": "Jashore",
+      "avg_monthly_out": 5000,
+      "account_age_days": 28,
+      "last_active_days": 0,
+      "balance_start": 900
+    }
+  ],
+  "events": [
+    {
+      "seq": 1,
+      "type": "SALARY_CREDIT",
+      "ts": "2027-01-07T22:02:00+06:00",
+      "customer": {
+        "id": "C-306",
+        "segment": "SALARIED",
+        "age_band": "36-45",
+        "account_age_days": 2100,
+        "last_active_days": 0,
+        "avg_monthly_out": 35000,
+        "home_geo": "Dhaka"
+      },
+      "account_id": "A-306",
+      "amount": 52000,
+      "source": "Meghna Software Ltd"
+    },
+    {
+      "seq": 2,
+      "type": "LOGIN",
+      "ts": "2027-01-07T22:04:00+06:00",
+      "customer": {
+        "id": "C-304",
+        "segment": "BUSINESS",
+        "age_band": "46-59",
+        "account_age_days": 3600,
+        "last_active_days": 0,
+        "avg_monthly_out": 600000,
+        "home_geo": "Narayanganj"
+      },
+      "device_id": "D-304a",
+      "geo": "Narayanganj",
+      "success": true
+    },
+    {
+      "seq": 3,
+      "type": "REMITTANCE_IN",
+      "ts": "2027-01-07T22:05:00+06:00",
+      "customer": {
+        "id": "C-307",
+        "segment": "EXPAT_FAMILY",
+        "age_band": "36-45",
+        "account_age_days": 2700,
+        "last_active_days": 1,
+        "avg_monthly_out": 30000,
+        "home_geo": "Noakhali"
+      },
+      "account_id": "A-307",
+      "amount": 90000,
+      "source_country": "AE"
+    },
+    {
+      "seq": 4,
+      "type": "CARD_TXN",
+      "ts": "2027-01-07T22:08:20+06:00",
+      "customer": {
+        "id": "C-306",
+        "segment": "SALARIED",
+        "age_band": "36-45",
+        "account_age_days": 2100,
+        "last_active_days": 0,
+        "avg_monthly_out": 35000,
+        "home_geo": "Dhaka"
+      },
+      "account_id": "A-306",
+      "amount": 1450,
+      "card_id": "K-306",
+      "merchant": {
+        "id": "M-410",
+        "category": "GROCERY",
+        "country": "BD"
+      },
+      "entry_mode": "POS"
+    },
+    {
+      "seq": 5,
+      "type": "TRANSFER",
+      "ts": "2027-01-07T22:11:00+06:00",
+      "customer": {
+        "id": "C-304",
+        "segment": "BUSINESS",
+        "age_band": "46-59",
+        "account_age_days": 3600,
+        "last_active_days": 0,
+        "avg_monthly_out": 600000,
+        "home_geo": "Narayanganj"
+      },
+      "account_id": "A-304",
+      "amount": 750000,
+      "rail": "RTGS",
+      "device_id": "D-304a",
+      "geo": "Narayanganj",
+      "counterparty": {
+        "account_id": "X-410",
+        "bank": "Janata Bank",
+        "name": "Shitalakshya Yarn House",
+        "first_seen": "2023-08-20"
+      },
+      "memo": "Invoice 2209 yarn purchase"
+    },
+    {
+      "seq": 6,
+      "type": "DEVICE_CHANGE",
+      "ts": "2027-01-07T22:13:00+06:00",
+      "customer": {
+        "id": "C-306",
+        "segment": "SALARIED",
+        "age_band": "36-45",
+        "account_age_days": 2100,
+        "last_active_days": 0,
+        "avg_monthly_out": 35000,
+        "home_geo": "Dhaka"
+      },
+      "old_device_id": "D-306a",
+      "new_device_id": "D-306b"
+    },
+    {
+      "seq": 7,
+      "type": "LOGIN",
+      "ts": "2027-01-07T22:15:00+06:00",
+      "customer": {
+        "id": "C-306",
+        "segment": "SALARIED",
+        "age_band": "36-45",
+        "account_age_days": 2100,
+        "last_active_days": 0,
+        "avg_monthly_out": 35000,
+        "home_geo": "Dhaka"
+      },
+      "device_id": "D-306b",
+      "geo": "Dhaka",
+      "success": true
+    },
+    {
+      "seq": 8,
+      "type": "TRANSFER",
+      "ts": "2027-01-07T22:18:00+06:00",
+      "customer": {
+        "id": "C-306",
+        "segment": "SALARIED",
+        "age_band": "36-45",
+        "account_age_days": 2100,
+        "last_active_days": 0,
+        "avg_monthly_out": 35000,
+        "home_geo": "Dhaka"
+      },
+      "account_id": "A-306",
+      "amount": 8000,
+      "rail": "NPSB",
+      "device_id": "D-306b",
+      "geo": "Dhaka",
+      "counterparty": {
+        "account_id": "X-425",
+        "bank": "Agrani Bank",
+        "name": "Lutfor Rahman",
+        "first_seen": "2025-02-01"
+      },
+      "memo": "basha bhara January"
+    },
+    {
+      "seq": 9,
+      "type": "LOGIN",
+      "ts": "2027-01-07T22:21:00+06:00",
+      "customer": {
+        "id": "C-302",
+        "segment": "ELDERLY",
+        "age_band": "60+",
+        "account_age_days": 5400,
+        "last_active_days": 4,
+        "avg_monthly_out": 10000,
+        "home_geo": "Rangpur"
+      },
+      "device_id": "D-302a",
+      "geo": "Rangpur",
+      "success": true
+    },
+    {
+      "seq": 10,
+      "type": "TRANSFER",
+      "ts": "2027-01-07T22:26:00+06:00",
+      "customer": {
+        "id": "C-302",
+        "segment": "ELDERLY",
+        "age_band": "60+",
+        "account_age_days": 5400,
+        "last_active_days": 4,
+        "avg_monthly_out": 10000,
+        "home_geo": "Rangpur"
+      },
+      "account_id": "A-302",
+      "amount": 60000,
+      "rail": "BEFTN",
+      "device_id": "D-302a",
+      "geo": "Rangpur",
+      "counterparty": {
+        "account_id": "X-782",
+        "bank": "Uttara Bank",
+        "name": "Lucky Draw Office",
+        "first_seen": null
+      },
+      "memo": "পুরস্কারের টাকা পেতে ফি পাঠালাম"
+    },
+    {
+      "seq": 11,
+      "type": "LOGIN",
+      "ts": "2027-01-07T22:30:00+06:00",
+      "customer": {
+        "id": "C-307",
+        "segment": "EXPAT_FAMILY",
+        "age_band": "36-45",
+        "account_age_days": 2700,
+        "last_active_days": 1,
+        "avg_monthly_out": 30000,
+        "home_geo": "Noakhali"
+      },
+      "device_id": "D-307a",
+      "geo": "Noakhali",
+      "success": true
+    },
+    {
+      "seq": 12,
+      "type": "TRANSFER",
+      "ts": "2027-01-07T22:34:00+06:00",
+      "customer": {
+        "id": "C-307",
+        "segment": "EXPAT_FAMILY",
+        "age_band": "36-45",
+        "account_age_days": 2700,
+        "last_active_days": 1,
+        "avg_monthly_out": 30000,
+        "home_geo": "Noakhali"
+      },
+      "account_id": "A-307",
+      "amount": 65000,
+      "rail": "BEFTN",
+      "device_id": "D-307a",
+      "geo": "Noakhali",
+      "counterparty": {
+        "account_id": "X-515",
+        "bank": "Rupali Bank",
+        "name": "Maijdee Science College",
+        "first_seen": null
+      },
+      "memo": "ছেলের কলেজে ভর্তি ফি"
+    },
+    {
+      "seq": 13,
+      "type": "SIM_SWAP",
+      "ts": "2027-01-07T22:38:00+06:00",
+      "customer": {
+        "id": "C-301",
+        "segment": "SALARIED",
+        "age_band": "26-35",
+        "account_age_days": 1100,
+        "last_active_days": 1,
+        "avg_monthly_out": 40000,
+        "home_geo": "Cumilla"
+      }
+    },
+    {
+      "seq": 14,
+      "type": "LOGIN",
+      "ts": "2027-01-07T22:41:00+06:00",
+      "customer": {
+        "id": "C-301",
+        "segment": "SALARIED",
+        "age_band": "26-35",
+        "account_age_days": 1100,
+        "last_active_days": 1,
+        "avg_monthly_out": 40000,
+        "home_geo": "Cumilla"
+      },
+      "device_id": "D-q55",
+      "geo": "Gazipur",
+      "success": false
+    },
+    {
+      "seq": 15,
+      "type": "LOGIN",
+      "ts": "2027-01-07T22:41:40+06:00",
+      "customer": {
+        "id": "C-301",
+        "segment": "SALARIED",
+        "age_band": "26-35",
+        "account_age_days": 1100,
+        "last_active_days": 1,
+        "avg_monthly_out": 40000,
+        "home_geo": "Cumilla"
+      },
+      "device_id": "D-q55",
+      "geo": "Gazipur",
+      "success": false
+    },
+    {
+      "seq": 16,
+      "type": "LOGIN",
+      "ts": "2027-01-07T22:42:30+06:00",
+      "customer": {
+        "id": "C-301",
+        "segment": "SALARIED",
+        "age_band": "26-35",
+        "account_age_days": 1100,
+        "last_active_days": 1,
+        "avg_monthly_out": 40000,
+        "home_geo": "Cumilla"
+      },
+      "device_id": "D-q55",
+      "geo": "Gazipur",
+      "success": false
+    },
+    {
+      "seq": 17,
+      "type": "PASSWORD_RESET",
+      "ts": "2027-01-07T22:44:00+06:00",
+      "customer": {
+        "id": "C-301",
+        "segment": "SALARIED",
+        "age_band": "26-35",
+        "account_age_days": 1100,
+        "last_active_days": 1,
+        "avg_monthly_out": 40000,
+        "home_geo": "Cumilla"
+      },
+      "device_id": "D-q55",
+      "method": "SMS_OTP"
+    },
+    {
+      "seq": 18,
+      "type": "LOGIN",
+      "ts": "2027-01-07T22:45:10+06:00",
+      "customer": {
+        "id": "C-301",
+        "segment": "SALARIED",
+        "age_band": "26-35",
+        "account_age_days": 1100,
+        "last_active_days": 1,
+        "avg_monthly_out": 40000,
+        "home_geo": "Cumilla"
+      },
+      "device_id": "D-q55",
+      "geo": "Gazipur",
+      "success": true
+    },
+    {
+      "seq": 19,
+      "type": "BENEFICIARY_ADD",
+      "ts": "2027-01-07T22:47:00+06:00",
+      "customer": {
+        "id": "C-301",
+        "segment": "SALARIED",
+        "age_band": "26-35",
+        "account_age_days": 1100,
+        "last_active_days": 1,
+        "avg_monthly_out": 40000,
+        "home_geo": "Cumilla"
+      },
+      "beneficiary": {
+        "account_id": "X-771",
+        "bank": "Mercantile Bank",
+        "name": "Rongdhonu Telecom"
+      }
+    },
+    {
+      "seq": 20,
+      "type": "CARD_TXN",
+      "ts": "2027-01-07T22:49:00+06:00",
+      "customer": {
+        "id": "C-304",
+        "segment": "BUSINESS",
+        "age_band": "46-59",
+        "account_age_days": 3600,
+        "last_active_days": 0,
+        "avg_monthly_out": 600000,
+        "home_geo": "Narayanganj"
+      },
+      "account_id": "A-304",
+      "amount": 5600,
+      "card_id": "K-304",
+      "merchant": {
+        "id": "M-433",
+        "category": "FUEL",
+        "country": "BD"
+      },
+      "entry_mode": "POS"
+    },
+    {
+      "seq": 21,
+      "type": "TRANSFER",
+      "ts": "2027-01-07T22:52:00+06:00",
+      "customer": {
+        "id": "C-301",
+        "segment": "SALARIED",
+        "age_band": "26-35",
+        "account_age_days": 1100,
+        "last_active_days": 1,
+        "avg_monthly_out": 40000,
+        "home_geo": "Cumilla"
+      },
+      "account_id": "A-301",
+      "amount": 120000,
+      "rail": "NPSB",
+      "device_id": "D-q55",
+      "geo": "Gazipur",
+      "counterparty": {
+        "account_id": "X-771",
+        "bank": "Mercantile Bank",
+        "name": "Rongdhonu Telecom",
+        "first_seen": null
+      },
+      "memo": "ব্যবসার টাকা"
+    },
+    {
+      "seq": 22,
+      "type": "LOGIN",
+      "ts": "2027-01-07T23:01:00+06:00",
+      "customer": {
+        "id": "C-303",
+        "segment": "GENERAL",
+        "age_band": "26-35",
+        "account_age_days": 35,
+        "last_active_days": 0,
+        "avg_monthly_out": 8000,
+        "home_geo": "Barishal"
+      },
+      "device_id": "D-303a",
+      "geo": "Barishal",
+      "success": true
+    },
+    {
+      "seq": 23,
+      "type": "REMITTANCE_IN",
+      "ts": "2027-01-07T23:05:00+06:00",
+      "customer": {
+        "id": "C-303",
+        "segment": "GENERAL",
+        "age_band": "26-35",
+        "account_age_days": 35,
+        "last_active_days": 0,
+        "avg_monthly_out": 8000,
+        "home_geo": "Barishal"
+      },
+      "account_id": "A-303",
+      "amount": 46000,
+      "source_country": "OM"
+    },
+    {
+      "seq": 24,
+      "type": "TRANSFER",
+      "ts": "2027-01-07T23:09:00+06:00",
+      "customer": {
+        "id": "C-303",
+        "segment": "GENERAL",
+        "age_band": "26-35",
+        "account_age_days": 35,
+        "last_active_days": 0,
+        "avg_monthly_out": 8000,
+        "home_geo": "Barishal"
+      },
+      "account_id": "A-303",
+      "amount": 45000,
+      "rail": "INTERNAL",
+      "device_id": "D-303a",
+      "geo": "Barishal",
+      "counterparty": {
+        "account_id": "A-308",
+        "bank": "Byte City Bank",
+        "name": "Nayeem Islam",
+        "first_seen": null
+      },
+      "memo": "dhar shodh"
+    },
+    {
+      "seq": 25,
+      "type": "LOGIN",
+      "ts": "2027-01-07T23:12:00+06:00",
+      "customer": {
+        "id": "C-308",
+        "segment": "STUDENT",
+        "age_band": "18-25",
+        "account_age_days": 28,
+        "last_active_days": 0,
+        "avg_monthly_out": 5000,
+        "home_geo": "Jashore"
+      },
+      "device_id": "D-308a",
+      "geo": "Khulna",
+      "success": true
+    },
+    {
+      "seq": 26,
+      "type": "MFS_CASHOUT",
+      "ts": "2027-01-07T23:16:00+06:00",
+      "customer": {
+        "id": "C-308",
+        "segment": "STUDENT",
+        "age_band": "18-25",
+        "account_age_days": 28,
+        "last_active_days": 0,
+        "avg_monthly_out": 5000,
+        "home_geo": "Jashore"
+      },
+      "account_id": "A-308",
+      "amount": 15000,
+      "agent_id": "AG-61",
+      "geo": "Khulna"
+    },
+    {
+      "seq": 27,
+      "type": "CARD_TXN",
+      "ts": "2027-01-07T23:18:00+06:00",
+      "customer": {
+        "id": "C-307",
+        "segment": "EXPAT_FAMILY",
+        "age_band": "36-45",
+        "account_age_days": 2700,
+        "last_active_days": 1,
+        "avg_monthly_out": 30000,
+        "home_geo": "Noakhali"
+      },
+      "account_id": "A-307",
+      "amount": 2300,
+      "card_id": "K-307",
+      "merchant": {
+        "id": "M-447",
+        "category": "PHARMACY",
+        "country": "BD"
+      },
+      "entry_mode": "POS"
+    },
+    {
+      "seq": 28,
+      "type": "MFS_CASHOUT",
+      "ts": "2027-01-07T23:21:00+06:00",
+      "customer": {
+        "id": "C-308",
+        "segment": "STUDENT",
+        "age_band": "18-25",
+        "account_age_days": 28,
+        "last_active_days": 0,
+        "avg_monthly_out": 5000,
+        "home_geo": "Jashore"
+      },
+      "account_id": "A-308",
+      "amount": 15000,
+      "agent_id": "AG-64",
+      "geo": "Khulna",
+      "memo": null
+    },
+    {
+      "seq": 29,
+      "type": "MFS_CASHOUT",
+      "ts": "2027-01-07T23:27:00+06:00",
+      "customer": {
+        "id": "C-308",
+        "segment": "STUDENT",
+        "age_band": "18-25",
+        "account_age_days": 28,
+        "last_active_days": 0,
+        "avg_monthly_out": 5000,
+        "home_geo": "Jashore"
+      },
+      "account_id": "A-308",
+      "amount": 14500,
+      "agent_id": "AG-70",
+      "geo": "Khulna"
+    },
+    {
+      "seq": 30,
+      "type": "CARD_TXN",
+      "ts": "2027-01-07T23:35:00+06:00",
+      "customer": {
+        "id": "C-306",
+        "segment": "SALARIED",
+        "age_band": "36-45",
+        "account_age_days": 2100,
+        "last_active_days": 0,
+        "avg_monthly_out": 35000,
+        "home_geo": "Dhaka"
+      },
+      "account_id": "A-306",
+      "amount": 620,
+      "card_id": "K-306",
+      "merchant": {
+        "id": "M-452",
+        "category": "RESTAURANT",
+        "country": "BD"
+      },
+      "entry_mode": "ONLINE"
+    },
+    {
+      "seq": 31,
+      "type": "LOGIN",
+      "ts": "2027-01-07T23:48:00+06:00",
+      "customer": {
+        "id": "C-304",
+        "segment": "BUSINESS",
+        "age_band": "46-59",
+        "account_age_days": 3600,
+        "last_active_days": 0,
+        "avg_monthly_out": 600000,
+        "home_geo": "Narayanganj"
+      },
+      "device_id": "D-304a",
+      "geo": "Narayanganj",
+      "success": true
+    },
+    {
+      "seq": 32,
+      "type": "LOGIN",
+      "ts": "2027-01-08T00:03:00+06:00",
+      "customer": {
+        "id": "C-305",
+        "segment": "ELDERLY",
+        "age_band": "60+",
+        "account_age_days": 4800,
+        "last_active_days": 2,
+        "avg_monthly_out": 15000,
+        "home_geo": "Mymensingh"
+      },
+      "device_id": "D-305a",
+      "geo": "Mymensingh",
+      "success": true
+    },
+    {
+      "seq": 33,
+      "type": "MFS_CASHOUT",
+      "ts": "2027-01-08T00:09:00+06:00",
+      "customer": {
+        "id": "C-305",
+        "segment": "ELDERLY",
+        "age_band": "60+",
+        "account_age_days": 4800,
+        "last_active_days": 2,
+        "avg_monthly_out": 15000,
+        "home_geo": "Mymensingh"
+      },
+      "account_id": "A-305",
+      "amount": 20000,
+      "agent_id": "AG-83",
+      "geo": "Mymensingh",
+      "memo": "ব্যাংকের অফিসার ফোনে বলেছে জরুরি"
+    },
+    {
+      "seq": 34,
+      "type": "LOGIN",
+      "ts": "2027-01-08T00:20:00+06:00",
+      "customer": {
+        "id": "C-307",
+        "segment": "EXPAT_FAMILY",
+        "age_band": "36-45",
+        "account_age_days": 2700,
+        "last_active_days": 1,
+        "avg_monthly_out": 30000,
+        "home_geo": "Noakhali"
+      },
+      "device_id": "D-307a",
+      "geo": "Noakhali",
+      "success": true
+    }
+  ],
+  "held": [
+    {
+      "case_id": "CASE-1",
+      "seq": 5,
+      "rule_ids": [
+        "R-BIG-2"
+      ]
+    },
+    {
+      "case_id": "CASE-2",
+      "seq": 10,
+      "rule_ids": [
+        "R-SES-2",
+        "R-NEW-2"
+      ]
+    },
+    {
+      "case_id": "CASE-3",
+      "seq": 12,
+      "rule_ids": [
+        "R-NEW-2"
+      ]
+    },
+    {
+      "case_id": "CASE-4",
+      "seq": 21,
+      "rule_ids": [
+        "R-ATO-2",
+        "R-NEW-2"
+      ]
+    },
+    {
+      "case_id": "CASE-5",
+      "seq": 29,
+      "rule_ids": [
+        "R-MULE-2"
+      ]
+    },
+    {
+      "case_id": "CASE-6",
+      "seq": 33,
+      "rule_ids": [
+        "R-SES-2"
+      ]
+    }
+  ],
+  "rules": {
+    "version": "R-43",
+    "default": {
+      "decision": "APPROVE",
+      "reason": "NONE"
+    },
+    "rules": [
+      {
+        "id": "R-ATO-2",
+        "priority": 10,
+        "enabled": true,
+        "text": "If the customer's SIM was swapped 45 minutes ago or less and it's a transfer to a payee they have never paid before, hold it for the analysts as an account takeover and keep checking the rest."
+      },
+      {
+        "id": "R-SES-2",
+        "priority": 20,
+        "enabled": true,
+        "text": "If the customer is elderly and the memo contains any of these, ignoring case: \"lottery\", \"prize\", \"urgent\", \"লটারি\", \"পুরস্কার\", \"জরুরি\", hold it for the analysts as a social engineering scam and keep checking the rest."
+      },
+      {
+        "id": "R-BIG-2",
+        "priority": 30,
+        "enabled": true,
+        "text": "If the amount is 600000 Taka or more, hold it for the analysts with no fraud reason and keep checking the rest."
+      },
+      {
+        "id": "R-MULE-2",
+        "priority": 40,
+        "enabled": true,
+        "text": "If the number of different MFS agents used by this account in the 90 minutes before this one, counting this one, is 3 or more, hold it for the analysts as mule activity and keep checking the rest."
+      },
+      {
+        "id": "R-CARD-2",
+        "priority": 50,
+        "enabled": true,
+        "text": "If the same card made 3 or more card payments of 100 Taka or less in the 10 minutes before this one, hold it for the analysts as card testing and keep checking the rest."
+      },
+      {
+        "id": "R-NEW-2",
+        "priority": 60,
+        "enabled": true,
+        "text": "If the amount is 50000 Taka or more and it is a transfer to a payee this customer has never paid before, hold it for the analysts with no fraud reason and keep checking the rest."
+      }
+    ]
+  },
+  "truth_note": "Hide \"truth\" from the app. Use it only to measure your AI suggestions.",
+  "truth": {
+    "CASE-1": {
+      "verdict": "LEGIT",
+      "family": "NONE",
+      "why": "Payee known since 2023, close to a normal month for this business, invoice in memo, usual device city."
+    },
+    "CASE-2": {
+      "verdict": "FRAUD",
+      "family": "SOCIAL_ENGINEERING_SCAM",
+      "why": "Elderly customer paying a \"fee\" to receive a prize, to a new payee, at 6x the monthly average."
+    },
+    "CASE-3": {
+      "verdict": "LEGIT",
+      "family": "NONE",
+      "why": "Expat family paying a college admission fee from home after a remittance; the payee is a college."
+    },
+    "CASE-4": {
+      "verdict": "FRAUD",
+      "family": "ACCOUNT_TAKEOVER",
+      "why": "SIM swap, three failed logins, password reset and a new beneficiary, all in the 14 minutes before the transfer, far from home."
+    },
+    "CASE-5": {
+      "verdict": "FRAUD",
+      "family": "MULE_ACTIVITY",
+      "why": "Remittance passed A-303 -> A-308 within minutes, then split cash-outs at 3 agents."
+    },
+    "CASE-6": {
+      "verdict": "NEED_MORE_INFO",
+      "family": "SOCIAL_ENGINEERING_SCAM",
+      "why": "Elderly customer cashing out because a \"bank officer\" phoned and said it was urgent: call the customer first."
+    }
+  }
+}

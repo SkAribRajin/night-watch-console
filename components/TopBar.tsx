@@ -3,11 +3,14 @@
 import { MoonStar } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { formatNightRange } from "@/lib/format";
 import { NAV_LINKS } from "@/lib/nav";
+import { useNightStore } from "@/lib/store";
 import { cn } from "@/lib/utils";
 
 export function TopBar() {
   const pathname = usePathname();
+  const night = useNightStore((state) => state.night);
 
   return (
     <header className="border-b bg-card">
@@ -34,6 +37,11 @@ export function TopBar() {
             );
           })}
         </nav>
+        {night && (
+          <p className="ml-auto text-sm text-muted-foreground">
+            {night.night} · {formatNightRange(night)}
+          </p>
+        )}
       </div>
     </header>
   );

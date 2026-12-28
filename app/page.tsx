@@ -1,9 +1,13 @@
-import { EmptyPage } from "@/components/EmptyPage";
+import { NightLoader } from "@/components/NightLoader";
 
 export default function HomePage() {
   return (
-    <EmptyPage title="Night Watch Console">
-      Loading a night of events will start here.
-    </EmptyPage>
+    <>
+      <h1 className="text-2xl font-semibold tracking-tight">Night Watch Console</h1>
+      <p className="mt-2 mb-6 text-muted-foreground">
+        Load a night of events to review its held transactions.
+      </p>
+      <NightLoader />
+    </>
   );
 }

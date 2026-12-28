@@ -192,6 +192,16 @@ describe("limits", () => {
       });
     });
 
+    it("50,000 in and kept, then 30,000 in and out: yes, without the 50,000", () => {
+      const night = nightWith((event) => {
+        event(13).counterparty.account_id = "A-207";
+        event(13).amount = 50_000;
+        event(15).amount = 30_000;
+        event(16).amount = 30_000;
+      });
+      expect(passThrough(night)?.evidence_seqs).toEqual([15, 16]);
+    });
+
     it("30,000 in, then 40,000 out: yes", () => {
       const night = nightWith((event) => {
         event(15).amount = 30_000;
@@ -219,6 +229,33 @@ describe("limits", () => {
   it("counts calendar days in Dhaka, also just after midnight", () => {
     const night = nightWith((event) => (event(13).ts = "2027-01-01T00:05:00+06:00"));
     expect(computeFacts(night, 13)?.payee_known_days?.value).toBe(1026);
+  });
+
+  it("trusts a payee only after 30 days, and never one dated after tonight", () => {
+    const firstSeen = (date: string) => {
+      const night = nightWith((event) => (event(13).counterparty.first_seen = date));
+      const signal = eventSignals(night, 13).find(({ id }) => id === "payee_status");
+      return [signal?.severity, signal?.label];
+    };
+    expect(firstSeen("2026-12-01")).toEqual(["good", "Known payee for 30 days"]);
+    expect(firstSeen("2026-12-02")).toEqual(["low", "Recent payee: first paid 29 days ago"]);
+    expect(firstSeen("2026-12-31")).toEqual(["low", "Recent payee: first paid today"]);
+    expect(firstSeen("2027-02-01")).toEqual(["low", "Recent payee: first paid today"]);
+  });
+
+  it("does not raise the alarm when customers share a long-known payee", () => {
+    const night = nightWith((event) => (event(28).counterparty = event(13).counterparty));
+    expect(severity(night, 13, "shared_payee")).toBe("low");
+    expect(severity(night42, 10, "shared_payee")).toBe("high");
+  });
+
+  it("ignores case and spaces in cities and countries", () => {
+    const night = nightWith((event) => {
+      event(13).geo = "chattogram ";
+      event(31).merchant.country = "bd";
+    });
+    expect(severity(night, 13, "location")).toBe("good");
+    expect(severity(night, 31, "foreign_merchant")).toBeUndefined();
   });
 
   it("survives a customer with no usual spending", () => {

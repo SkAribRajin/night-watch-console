@@ -6,7 +6,7 @@ import "./globals.css";
 
 const geist = Geist({ subsets: ["latin"], variable: "--font-sans" });
 const notoBengali = Noto_Sans_Bengali({
-  subsets: ["bengali"],
+  subsets: ["bengali", "latin"],
   variable: "--font-noto-bengali",
 });
 

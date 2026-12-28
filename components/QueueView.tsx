@@ -1,0 +1,129 @@
+"use client";
+
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useMemo, type MouseEvent } from "react";
+import { CallFirstBadge, SeverityBadge, StatusBadge } from "@/components/Badges";
+import { RequireNight } from "@/components/RequireNight";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
+import { buildQueue, type HoldingRule, type QueueRow } from "@/lib/cases";
+import { formatNumber, maskName } from "@/lib/format";
+import type { Night } from "@/lib/types";
+
+const COLUMNS = ["Case", "Customer", "Amount (Taka)", "Type", "Held by", "Signals", "AI suggestion", "Status"];
+
+export function QueueView() {
+  return <RequireNight>{(night) => <Queue night={night} />}</RequireNight>;
+}
+
+function Queue({ night }: { night: Night }) {
+  const rows = useMemo(() => buildQueue(night), [night]);
+  const open = rows.filter(({ status }) => status === "OPEN").length;
+
+  if (rows.length === 0) {
+    return <p className="text-muted-foreground">Night {night.night} has no held transactions.</p>;
+  }
+  return (
+    <TooltipProvider delay={100}>
+      <p className="mb-4 text-sm">
+        <strong>{open}</strong> open · <strong>{rows.length - open}</strong> decided
+      </p>
+      <div className="overflow-x-auto rounded-lg border">
+        <table className="w-full text-left text-sm">
+          <thead className="bg-muted text-muted-foreground">
+            <tr>
+              {COLUMNS.map((column) => (
+                <th
+                  key={column}
+                  scope="col"
+                  className="px-3 py-2 font-medium whitespace-nowrap nth-3:text-right"
+                >
+                  {column}
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((row) => (
+              <Row key={row.caseId} row={row} />
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </TooltipProvider>
+  );
+}
+
+function Row({ row }: { row: QueueRow }) {
+  const router = useRouter();
+  const href = `/case/${encodeURIComponent(row.caseId)}`;
+
+  function openCase(event: MouseEvent) {
+    // Links and rule buttons inside the row keep their own behaviour.
+    if (!(event.target as Element).closest("a, button")) router.push(href);
+  }
+
+  return (
+    <tr onClick={openCase} className="cursor-pointer border-t hover:bg-muted/50">
+      <td className="px-3 py-2.5 font-medium whitespace-nowrap">
+        <Link href={href} className="text-blue-700 underline-offset-4 hover:underline">
+          {row.caseId}
+        </Link>
+        {row.callFirst && <CallFirstBadge />}
+      </td>
+      <td className="px-3 py-2.5">
+        <HiddenName name={row.customerName} />
+      </td>
+      <td className="px-3 py-2.5 text-right tabular-nums">
+        {row.amount === null ? "—" : formatNumber(row.amount)}
+      </td>
+      <td className="px-3 py-2.5 whitespace-nowrap">{row.type}</td>
+      <td className="px-3 py-2.5">
+        <div className="flex flex-wrap gap-1">
+          {row.rules.map((rule) => (
+            <RuleTag key={rule.id} rule={rule} />
+          ))}
+        </div>
+      </td>
+      <td className="px-3 py-2.5 whitespace-nowrap">
+        {row.highSignals > 0 ? (
+          <>
+            {row.highSignals} <SeverityBadge severity="high" />
+          </>
+        ) : (
+          <span className="text-muted-foreground">none high</span>
+        )}
+      </td>
+      <td className="px-3 py-2.5 whitespace-nowrap text-muted-foreground">Not available yet</td>
+      <td className="px-3 py-2.5">
+        <StatusBadge status={row.status} />
+      </td>
+    </tr>
+  );
+}
+
+/** A masked name that shows itself on hover, or on keyboard focus or tap. */
+function HiddenName({ name }: { name: string }) {
+  return (
+    <button type="button" className="group cursor-default text-left whitespace-nowrap">
+      <span className="group-hover:hidden group-focus:hidden">{maskName(name)}</span>
+      <span className="hidden group-hover:inline group-focus:inline">{name}</span>
+    </button>
+  );
+}
+
+function RuleTag({ rule }: { rule: HoldingRule }) {
+  return (
+    <Tooltip>
+      <TooltipTrigger className="cursor-help rounded border px-1.5 py-0.5 font-mono text-xs whitespace-nowrap">
+        {rule.id}
+      </TooltipTrigger>
+      <TooltipContent>{rule.text ?? "This night's ruleset has no text for this rule."}</TooltipContent>
+    </Tooltip>
+  );
+}

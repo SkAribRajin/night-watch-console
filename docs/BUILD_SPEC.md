@@ -213,17 +213,17 @@ Return only the signals that apply, high severity first, then medium, low and go
 | `password_reset_recent` | any | Minutes since the latest PASSWORD\_RESET, with its method | high if 60 or less |
 | `device_change_recent` | any | Minutes since the latest DEVICE\_CHANGE, with old and new device | high if 60 or less |
 | `beneficiary_added_recent` | TRANSFER | Minutes since this customer added this same payee as a beneficiary | high if 60 or less |
-| `location` | events with `geo` | `geo` differs from `home_geo` (away) or equals it (at home) | away: medium; at home: good |
-| `payee_status` | TRANSFER | `first_seen` null: new payee. Otherwise known for N days (calendar days in Dhaka) | new: medium; known: good |
+| `location` | events with `geo` | `geo` differs from `home_geo` (away) or equals it (at home), ignoring case and outer spaces | away: medium; at home: good |
+| `payee_status` | TRANSFER | `first_seen` null: new payee. Otherwise known for N days (calendar days in Dhaka; a date after tonight counts as 0) | new: medium; known 30 days or more: good; less: low |
 | `amount_vs_average` | money-out | floor(amount × 100 / max(1, avg\_monthly\_out)), as a percentage | high if 500 or more, medium if 200 or more, else low |
-| `pass_through` | money-out | Total in = the sum of qualifying credits in the 60 minutes before: transfers from other accounts always; a salary or remittance only if the account is under 90 days old. Total out = the sum of money-out from the account since the first of those credits, including this event. Applies when total out is between 80% and 150% of total in. Evidence: all those credits and payments | high |
+| `pass_through` | money-out | Total in = the sum of qualifying credits in the 60 minutes before: transfers from other accounts always; a salary or remittance only if the account is under 90 days old. Total out = the sum of money-out from the account since the first of those credits, including this event. Applies when total out is between 80% and 150% of total in. Try the sums from each credit onwards, earliest first, so unrelated money received earlier cannot hide a pass-through. Evidence: the credits and payments that matched | high |
 | `mfs_agents_90m` | MFS\_CASHOUT | Distinct `agent_id` values among this account’s cash-outs in the 90 minutes before, counting this one | high if 3 or more |
 | `small_card_tests_10m` | CARD\_TXN | Same card’s payments of 100 Taka or less in the 10 minutes before | high if 3 or more |
 | `foreign_merchant` | CARD\_TXN | `merchant.country` is not “BD” | medium |
 | `dormant` | any | `last_active_days` is 365 or more | high |
 | `young_account` | any | `account_age_days` under 90 | medium |
 | `elderly` | any | Segment ELDERLY or age band 60+ (context: a common scam target) | low |
-| `shared_payee` | TRANSFER | Other transfers tonight, at any time, by **other** customers to the same payee account | high |
+| `shared_payee` | TRANSFER | Other transfers tonight, at any time, by **other** customers to the same payee account | high; low if this customer has known the payee 30 days or more |
 | `other_cases_same_customer` | any | Other held cases tonight for the same customer | medium |
 
 **Expected values on `night-42.json`.** Write one vitest test per row.
@@ -377,7 +377,7 @@ Design every screen for an analyst at midnight with a long queue: one glance to 
 ### Queue (`/queue`)
 
 - A table with one row per held case: case id, customer (masked name with a reveal-on-hover option), amount in Taka with thousands separators, event type, the rules that held it (ids, with the English text on hover), the AI suggestion (verdict badge, confidence, Verified badge, or a spinner while processing), and status (OPEN, FRAUD, LEGIT, NEED\_MORE\_INFO).
-- Default sort: open cases first, then by the count of high-severity signals, then by amount.
+- Default sort: open cases first; then “Call first” cases (an elderly customer whose memo the AI rated high risk, because a scammer may still be on the phone with them); then by the count of high-severity signals, where a high-risk memo counts as one more; then by amount. Without memo readings (AI down or still working), the memo parts are skipped. “Call first” cases carry a red badge.
 - Above the table, a strip of computed counts: open, decided, how often analysts agreed with the AI, average seconds per decision against the 6-minute baseline.
 
 ### Case page (`/case/[id]`)
@@ -410,7 +410,7 @@ These three pages carry the “wow” of the demo: the app sees across cases, fi
 
 **Graph:** nodes are bank accounts (A-), outside accounts (X-), MFS agents (AG-), and money sources (a remittance country or a salary payer). Edges are TRANSFER (account to account), MFS\_CASHOUT (account to agent), and REMITTANCE\_IN or SALARY\_CREDIT (source to account). Each edge is labelled with the amount and time. Accounts with a held case get a red outline; draw it with React Flow, laid out left to right in time order.
 
-**Chain detection, in code:** an account *forwards* money when the total it sends out within 60 minutes after receiving is between 80% and 150% of the total it received in that time. Several senders into one account still form one chain (a fan-in). Report a chain only when money passes through **at least 2 forwarding accounts** at this bank in a row. One forwarding account is normal life: a salary followed by a payment (CASE-1’s account) or a remittance followed by a hospital bill (CASE-7) must not be reported. Expected on night-42, exactly one chain:
+**Chain detection, in code:** an account *forwards* money when the total it sends out within 60 minutes after receiving is between 80% and 150% of the total it received in that time, trying the totals from each credit onwards as `pass_through` does (section 6). Several senders into one account still form one chain (a fan-in). Report a chain only when money passes through **at least 2 forwarding accounts** at this bank in a row. One forwarding account is normal life: a salary followed by a payment (CASE-1’s account) or a remittance followed by a hospital bill (CASE-7) must not be reported. Expected on night-42, exactly one chain:
 
 > Remittance from MY, 70,000 (seq 14) → A-203 → 68,000 (seq 15) → A-207 → 67,000 (seq 16) → A-208 → cash-outs of 30,000 at AG-17 (17), 20,000 at AG-22 (18) and 17,000 at AG-31 (19). From 21:30 to 21:43: 13 minutes.
 
@@ -506,6 +506,7 @@ Build `lib/ai/client.ts`, `lib/ai/prompts.ts`, `/api/memo` and `/api/brief` from
 - [ ] After loading, briefs appear on the queue within about a minute, with spinners until then
 - [ ] The four memos in section 7 are read as expected
 - [ ] Reasons cite seq chips that work
+- [ ] Memo risks are passed to `buildQueue` (already built and tested in `lib/cases.ts`): on night-42, CASE-2 and CASE-8 move to the top with a “Call first” badge
 - [ ] With a wrong API key, every case shows “AI unavailable: decide from the evidence”, and the rest of the page works
 - [ ] Note your first accuracy by eye: ideally CASE-3 and CASE-7 come out LEGIT and CASE-8 NEED\_MORE\_INFO. If not, improve the prompt, not the data
 

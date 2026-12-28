@@ -1,13 +1,12 @@
 import type { Metadata } from "next";
-import { EmptyPage } from "@/components/EmptyPage";
+import { CaseView } from "@/components/CaseView";
 
-export const metadata: Metadata = { title: "Case" };
+type Props = PageProps<"/case/[id]">;
 
-export default async function CasePage({ params }: PageProps<"/case/[id]">) {
-  const { id } = await params;
-  return (
-    <EmptyPage title={`Case ${decodeURIComponent(id)}`}>
-      The evidence, AI brief and decision for this case will be shown here.
-    </EmptyPage>
-  );
+export async function generateMetadata({ params }: Props): Promise<Metadata> {
+  return { title: decodeURIComponent((await params).id) };
+}
+
+export default async function CasePage({ params }: Props) {
+  return <CaseView caseId={decodeURIComponent((await params).id)} />;
 }

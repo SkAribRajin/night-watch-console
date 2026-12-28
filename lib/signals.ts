@@ -1,4 +1,4 @@
-import { formatTaka } from "./format";
+import { formatCount as count, formatTaka } from "./format";
 import type { EventType, HeldCase, Night, NightEvent, Severity, Signal } from "./types";
 
 /*
@@ -11,6 +11,8 @@ const HOUR = 60 * MINUTE;
 const DAY = 24 * HOUR;
 /** Bangladesh is UTC+6 all year, with no daylight saving. */
 const DHAKA_OFFSET = 6 * HOUR;
+/** Fraudsters "warm up" a payee with a small payment first, so a few days prove nothing. */
+const TRUSTED_PAYEE_DAYS = 30;
 
 type EventOf<T extends EventType> = Extract<NightEvent, { type: T }>;
 type MoneyOut = EventOf<"TRANSFER" | "MFS_CASHOUT" | "CARD_TXN">;
@@ -105,6 +107,9 @@ function isMoneyOut(event: NightEvent): event is MoneyOut {
   return event.type === "TRANSFER" || event.type === "MFS_CASHOUT" || event.type === "CARD_TXN";
 }
 
+/** Compares names typed by people or systems: "dhaka " is Dhaka. */
+const isSameText = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
+
 const seqsOf = (events: { seq: number }[]) => events.map(({ seq }) => seq);
 
 /** Measures any event of the night, held or not. Returns null if there is no such event. */
@@ -137,7 +142,7 @@ export function computeFacts(night: Night, seq: number): Facts | null {
   };
 
   if ("geo" in event) {
-    facts.away_from_home = { value: event.geo !== customer.home_geo, seqs: [seq] };
+    facts.away_from_home = { value: !isSameText(event.geo, customer.home_geo), seqs: [seq] };
   }
 
   if (isMoneyOut(event)) {
@@ -161,7 +166,9 @@ export function computeFacts(night: Night, seq: number): Facts | null {
     facts.payee_is_new = { value: first_seen === null, seqs: [seq] };
     if (first_seen !== null) {
       const today = Math.floor((now + DHAKA_OFFSET) / DAY);
-      facts.payee_known_days = { value: today - Date.parse(first_seen) / DAY, seqs: [seq] };
+      // A first_seen after tonight is bad data: treat the payee as first seen today, not trusted.
+      const days = Math.max(0, today - Date.parse(first_seen) / DAY);
+      facts.payee_known_days = { value: days, seqs: [seq] };
     }
     facts.payee_shared = { value: others.length > 0, seqs: seqsOf(others) };
   }
@@ -188,9 +195,12 @@ export function computeFacts(night: Night, seq: number): Facts | null {
 }
 
 /**
- * Money that arrived within the last hour and has left again: the payments since the first credit
- * add up to 80% to 150% of all the credits. Far more than that is the customer's own money. A
- * salary or remittance only counts for a young account: spending one's own income is normal life.
+ * Money that arrived within the last hour and has left again: the payments add up to 80% to 150%
+ * of the credits. Far more than that is the customer's own money. A salary or remittance only
+ * counts for a young account: spending one's own income is normal life.
+ *
+ * The sum is tried from each credit onwards, earliest first, so that unrelated money received
+ * earlier in the hour cannot hide a later pass-through.
  */
 function findPassThrough(
   index: NightIndex,
@@ -204,17 +214,20 @@ function findPassThrough(
       isWithin(credit, 60) &&
       (credit.type === "TRANSFER" ? credit.account_id !== event.account_id : isYoung),
   );
-  if (credits.length === 0) return { value: false, seqs: [] };
-
   const payments = index.outByAccount
     .get(event.account_id)!
-    .filter((other) => other.seq > credits[0].seq && (other === event || isBefore(other)));
-  const moneyIn = total(credits);
-  const moneyOut = total(payments);
-  if (moneyIn <= 0 || moneyOut * 100 < moneyIn * 80 || moneyOut * 100 > moneyIn * 150) {
-    return { value: false, seqs: [] };
+    .filter((other) => other === event || isBefore(other));
+
+  for (const [i, first] of credits.entries()) {
+    const received = credits.slice(i);
+    const sent = payments.filter(({ seq }) => seq > first.seq);
+    const moneyIn = total(received);
+    const moneyOut = total(sent);
+    if (moneyIn > 0 && moneyOut * 100 >= moneyIn * 80 && moneyOut * 100 <= moneyIn * 150) {
+      return { value: true, seqs: seqsOf([...received, ...sent]).sort((a, b) => a - b) };
+    }
   }
-  return { value: true, seqs: seqsOf([...credits, ...payments]).sort((a, b) => a - b) };
+  return { value: false, seqs: [] };
 }
 
 const total = (events: { amount: number }[]) =>
@@ -299,10 +312,15 @@ export function eventSignals(night: Night, seq: number): Signal[] {
   }
 
   if (facts.payee_is_new?.value) {
-    add("payee_status", "medium", "New payee: never paid before", "new");
+    add("payee_status", "medium", "New payee: never paid before tonight", "new");
   } else if (facts.payee_known_days) {
     const days = facts.payee_known_days.value;
-    add("payee_status", "good", `Known payee for ${count(days, "day")}`, days);
+    if (days >= TRUSTED_PAYEE_DAYS) {
+      add("payee_status", "good", `Known payee for ${count(days, "day")}`, days);
+    } else {
+      const since = days === 0 ? "today" : `${count(days, "day")} ago`;
+      add("payee_status", "low", `Recent payee: first paid ${since}`, days);
+    }
   }
 
   if (facts.amount_pct_of_avg) {
@@ -357,7 +375,7 @@ export function eventSignals(night: Night, seq: number): Signal[] {
     );
   }
 
-  if (event.type === "CARD_TXN" && event.merchant.country !== "BD") {
+  if (event.type === "CARD_TXN" && !isSameText(event.merchant.country, "BD")) {
     const { country } = event.merchant;
     add("foreign_merchant", "medium", `Merchant is outside Bangladesh: ${country}`, country);
   }
@@ -378,10 +396,12 @@ export function eventSignals(night: Night, seq: number): Signal[] {
 
   if (event.type === "TRANSFER" && facts.payee_shared?.value) {
     const { seqs } = facts.payee_shared;
+    // Many customers pay the same landlord or shop: only a payee new to this customer is alarming.
+    const isTrusted = (facts.payee_known_days?.value ?? 0) >= TRUSTED_PAYEE_DAYS;
     const payers = new Set(seqs.map((at) => index.bySeq.get(at)!.customer.id)).size;
     add(
       "shared_payee",
-      "high",
+      isTrusted ? "low" : "high",
       `${count(payers, "other customer")} also paid ${event.counterparty.account_id} tonight`,
       payers,
       seqs,
@@ -403,8 +423,4 @@ export function eventSignals(night: Night, seq: number): Signal[] {
   }
 
   return signals.sort((a, b) => SEVERITY_ORDER[a.severity] - SEVERITY_ORDER[b.severity]);
-}
-
-function count(n: number, noun: string): string {
-  return `${n} ${noun}${n === 1 ? "" : "s"}`;
 }

@@ -21,7 +21,8 @@ export function TopBar() {
         </Link>
         <nav aria-label="Main" className="flex flex-wrap gap-1">
           {NAV_LINKS.map(({ href, label }) => {
-            const active = pathname === href;
+            const active =
+              pathname === href || (href === "/queue" && pathname.startsWith("/case/"));
             return (
               <Link
                 key={href}

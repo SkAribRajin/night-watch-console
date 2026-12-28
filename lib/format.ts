@@ -18,3 +18,29 @@ const wholeNumber = new Intl.NumberFormat("en-US");
 export function formatTaka(amount: number): string {
   return `${wholeNumber.format(amount)} Taka`;
 }
+
+const timeWithSeconds = new Intl.DateTimeFormat("en-GB", { timeZone: TIME_ZONE, timeStyle: "medium" });
+
+/** "21:46:30" in Dhaka time. */
+export function formatTime(ts: string): string {
+  return timeWithSeconds.format(new Date(ts));
+}
+
+/** "1,500" */
+export function formatNumber(value: number): string {
+  return wholeNumber.format(value);
+}
+
+/** "Rahim Uddin" becomes "R•••• U••••". The length is hidden too. */
+export function maskName(name: string): string {
+  return name
+    .split(/\s+/)
+    .filter(Boolean)
+    .map((word) => `${Array.from(word)[0]}••••`)
+    .join(" ");
+}
+
+/** "1 day", "1,500 days" */
+export function formatCount(n: number, noun: string): string {
+  return `${wholeNumber.format(n)} ${noun}${n === 1 ? "" : "s"}`;
+}

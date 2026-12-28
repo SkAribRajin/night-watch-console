@@ -135,6 +135,9 @@ export const nightSchema = z.object({
 
 export const verdictSchema = z.enum(["FRAUD", "LEGIT", "NEED_MORE_INFO"]);
 
+/** How strongly a memo looks like a scam, as read by the AI. */
+export const memoRiskSchema = z.enum(["high", "medium", "low", "none"]);
+
 /** The answer key, by case id. Kept apart from the night (hard rule 2). */
 export const truthSchema = z.record(
   z.string(),
@@ -147,6 +150,7 @@ export type EventType = NightEvent["type"];
 export type HeldCase = z.infer<typeof heldCaseSchema>;
 export type Night = z.infer<typeof nightSchema>;
 export type Verdict = z.infer<typeof verdictSchema>;
+export type MemoRisk = z.infer<typeof memoRiskSchema>;
 export type Truth = z.infer<typeof truthSchema>;
 
 export type Severity = "high" | "medium" | "low" | "good";

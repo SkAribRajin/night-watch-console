@@ -10,7 +10,8 @@ import { Button } from "@/components/ui/button";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import type { BriefInput } from "@/lib/ai/input";
 import type { Mask } from "@/lib/mask";
-import type { CaseAi, CaseAiStatus } from "@/lib/store";
+import { hasFeedback, isOutdated, type CaseAi, type CaseAiStatus } from "@/lib/store";
+import type { Correction } from "@/lib/types";
 import { knownSeqs, splitSentences, verifyBrief, type Issue } from "@/lib/verify";
 
 type Props = {
@@ -20,11 +21,20 @@ type Props = {
   memo: string | null;
   mask: Mask;
   status: CaseAiStatus | undefined;
+  /** What a new brief would be written with. */
+  corrections: Correction[];
   onRetry: () => void;
+  onRerun: () => void;
 };
 
-export function BriefCard({ brief, input, memo, mask, status, onRetry }: Props) {
-  if (brief && input) return <BriefContent saved={brief} input={input} memo={memo} mask={mask} />;
+export function BriefCard({ brief, input, memo, mask, status, corrections, onRetry, onRerun }: Props) {
+  if (brief && input) {
+    return (
+      <BriefContent saved={brief} input={input} memo={memo} mask={mask}>
+        <Feedback brief={brief} status={status} corrections={corrections} onRerun={onRerun} />
+      </BriefContent>
+    );
+  }
   return (
     <Card title="AI brief">
       {status === "failed" ? (
@@ -49,9 +59,10 @@ type ContentProps = {
   input: BriefInput;
   memo: string | null;
   mask: Mask;
+  children: ReactNode;
 };
 
-function BriefContent({ saved, input, memo, mask }: ContentProps) {
+function BriefContent({ saved, input, memo, mask, children }: ContentProps) {
   const { data: brief, model, ms, review } = saved;
   const { issues } = useMemo(() => verifyBrief(brief, input), [brief, input]);
   const known = useMemo(() => knownSeqs(input), [input]);
@@ -115,6 +126,7 @@ function BriefContent({ saved, input, memo, mask }: ContentProps) {
               <Checked text={brief.next_action} where="next_action" {...checked} />
             </p>
           </Part>
+          {children}
           <SentDialog memo={memo} input={input} review={review} />
           <p className="text-xs text-muted-foreground">
             Written by {model} in {(ms / 1000).toFixed(1)} s
@@ -124,6 +136,38 @@ function BriefContent({ saved, input, memo, mask }: ContentProps) {
         </div>
       </Card>
     </TooltipProvider>
+  );
+}
+
+type FeedbackProps = {
+  brief: NonNullable<CaseAi["brief"]>;
+  status: CaseAiStatus | undefined;
+  corrections: Correction[];
+  onRerun: () => void;
+};
+
+/** Whether the brief knows tonight's analyst corrections, and a way to have it written again. */
+function Feedback({ brief, status, corrections, onRerun }: FeedbackProps) {
+  if (status === "working") {
+    return (
+      <p role="status" className="flex items-center gap-2 text-xs text-muted-foreground">
+        <LoaderCircle className="size-3.5 animate-spin" aria-hidden /> Reading the case again…
+      </p>
+    );
+  }
+  return (
+    <div className="space-y-2 text-xs">
+      {hasFeedback(brief) && <p className="text-blue-800">Updated with analyst feedback</p>}
+      {status === "failed" && <p>The AI is unavailable, so this is still the earlier brief.</p>}
+      {isOutdated(brief, corrections) && (
+        <div className="flex flex-wrap items-center gap-2">
+          <span>Analyst feedback has changed since this was written.</span>
+          <Button variant="outline" size="sm" onClick={onRerun}>
+            <RotateCw aria-hidden /> Re-run AI
+          </Button>
+        </div>
+      )}
+    </div>
   );
 }
 

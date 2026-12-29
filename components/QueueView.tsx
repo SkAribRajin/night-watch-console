@@ -1,6 +1,6 @@
 "use client";
 
-import { LoaderCircle } from "lucide-react";
+import { LoaderCircle, RotateCw } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useMemo, type MouseEvent } from "react";
@@ -18,12 +18,25 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
+import { Button } from "@/components/ui/button";
 import { currentAnswers } from "@/lib/ai/input";
+import { rerunCases } from "@/lib/ai/prefetch";
 import { buildQueue, type HoldingRule, type QueueRow } from "@/lib/cases";
-import { formatNumber, maskName } from "@/lib/format";
-import { caseKey, memoRisks, useNightStore, type CaseAiStatus } from "@/lib/store";
+import { correctionsFor, decisionStats, useDecisionStore, verdictsOf } from "@/lib/decisions";
+import { formatCount, formatNumber, maskName } from "@/lib/format";
+import {
+  caseKey,
+  hasFeedback,
+  isOutdated,
+  memoRisks,
+  useNightStore,
+  type CaseAiStatus,
+} from "@/lib/store";
 import type { Night, Verdict } from "@/lib/types";
 import { verifyBrief } from "@/lib/verify";
+
+/** How long a case takes by hand today (docs/problem.md). */
+const BASELINE_SECONDS = 360;
 
 const COLUMNS = ["Case", "Customer", "Amount (Taka)", "Type", "Held by", "Signals", "AI suggestion", "Status"];
 
@@ -34,7 +47,12 @@ export function QueueView() {
 function Queue({ night }: { night: Night }) {
   const ai = useNightStore((state) => state.ai);
   const aiStatus = useNightStore((state) => state.aiStatus);
-  const rows = useMemo(() => buildQueue(night, {}, memoRisks(night, ai)), [night, ai]);
+  const decisions = useDecisionStore((state) => state.decisions);
+  const rows = useMemo(
+    () => buildQueue(night, verdictsOf(night, decisions), memoRisks(night, ai)),
+    [night, ai, decisions],
+  );
+  const stats = useMemo(() => decisionStats(night, decisions), [night, decisions]);
   const suggestions = useMemo(
     () =>
       new Map(
@@ -43,21 +61,45 @@ function Queue({ night }: { night: Night }) {
           if (!brief || !input) return [case_id, null];
           const { verdict, confidence } = brief.data;
           const issues = verifyBrief(brief.data, input).issues.length;
-          return [case_id, { verdict, confidence, issues }];
+          const updated = hasFeedback(brief);
+          const outdated = isOutdated(brief, correctionsFor(night, case_id, decisions));
+          return [case_id, { verdict, confidence, issues, updated, outdated }];
         }),
       ),
-    [night, ai],
+    [night, ai, decisions],
   );
-  const open = rows.filter(({ status }) => status === "OPEN").length;
+  const open = rows.filter(({ status }) => status === "OPEN");
+  const toRerun = open
+    .map(({ caseId }) => caseId)
+    .filter((id) => suggestions.get(id)?.outdated && aiStatus[caseKey(night, id)] !== "working");
 
   if (rows.length === 0) {
     return <p className="text-muted-foreground">Night {night.night} has no held transactions.</p>;
   }
   return (
     <TooltipProvider delay={100}>
-      <p className="mb-4 text-sm">
-        <strong>{open}</strong> open · <strong>{rows.length - open}</strong> decided
-      </p>
+      <div className="mb-4 flex min-h-8 flex-wrap items-center gap-x-4 gap-y-2 text-sm">
+        <p>
+          <strong>{open.length}</strong> open · <strong>{stats.decided}</strong> decided
+        </p>
+        {stats.agreement !== null && (
+          <p>
+            Analysts agreed with the AI: <strong>{stats.agreement}%</strong>
+          </p>
+        )}
+        {stats.averageSeconds !== null && (
+          <p>
+            Average <strong>{formatCount(stats.averageSeconds, "second")}</strong> per decision, against{" "}
+            {BASELINE_SECONDS} by hand
+          </p>
+        )}
+        {toRerun.length > 0 && (
+          <Button variant="outline" onClick={() => void rerunCases(night, toRerun)}>
+            <RotateCw aria-hidden /> Analyst feedback changed: re-run AI on{" "}
+            {formatCount(toRerun.length, "open case")}
+          </Button>
+        )}
+      </div>
       <div className="overflow-x-auto rounded-lg border">
         <table className="w-full text-left text-sm">
           <thead className="bg-muted text-muted-foreground">
@@ -89,7 +131,7 @@ function Queue({ night }: { night: Night }) {
   );
 }
 
-type AiSuggestion = { verdict: Verdict; confidence: string; issues: number };
+type AiSuggestion = { verdict: Verdict; confidence: string; issues: number; updated: boolean; outdated: boolean };
 type RowProps = {
   row: QueueRow;
   suggestion: AiSuggestion | null;
@@ -152,6 +194,14 @@ function Suggestion({ suggestion, status }: Omit<RowProps, "row">) {
       <>
         <VerdictBadge verdict={suggestion.verdict} /> {suggestion.confidence}{" "}
         <VerifiedBadge issues={suggestion.issues} />
+        {status === "working" && (
+          <LoaderCircle
+            className="ml-1 inline size-4 animate-spin"
+            role="status"
+            aria-label="AI is reading again"
+          />
+        )}
+        {suggestion.updated && <p className="text-xs text-blue-800">updated with analyst feedback</p>}
       </>
     );
   }

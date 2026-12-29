@@ -1,7 +1,8 @@
 import { readFileSync } from "node:fs";
 import { beforeEach, expect, it, vi } from "vitest";
 import { briefRequestSchema } from "@/lib/ai/input";
-import { startPrefetch } from "@/lib/ai/prefetch";
+import { rerunCases, startPrefetch } from "@/lib/ai/prefetch";
+import { nightId, useDecisionStore } from "@/lib/decisions";
 import { useNightStore } from "@/lib/store";
 import type { Brief } from "@/lib/types";
 import { loadNight } from "./helpers";
@@ -23,7 +24,10 @@ const answer = (data: Brief) => ({
 const busy = { ok: false, kind: "busy", error: "busy", retryAfterMs: 1 };
 const failed = { ok: false, kind: "failed", error: "no" };
 
-beforeEach(() => useNightStore.setState({ ai: {}, aiStatus: {} }));
+beforeEach(() => {
+  useNightStore.setState({ ai: {}, aiStatus: {} });
+  useDecisionStore.setState({ decisions: [] });
+});
 
 /** Runs the background reading against scripted answers, and returns what was sent and saved. */
 async function run(answers: object[]) {
@@ -77,4 +81,34 @@ it("does not try other models when the key is wrong", async () => {
   const { sent, status } = await run([{ ok: false, kind: "setup", error: "key" }]);
   expect(sent).toHaveLength(1);
   expect(status).toBe("failed");
+});
+
+it("re-runs a brief with the corrections, and keeps the old one if that fails", async () => {
+  const two = loadNight("night-42", (raw) => {
+    raw.held = raw.held.filter((held: { case_id: string }) => /CASE-[34]$/.test(held.case_id));
+    for (const event of raw.events) if (event.seq === 13) event.memo = null;
+  });
+  useNightStore.setState({ night: two });
+  const sent: { input: { analyst_corrections?: object[] } }[] = [];
+  let reply: object = answer(good);
+  vi.stubGlobal("fetch", async (_: string, { body }: { body: string }) => {
+    sent.push(JSON.parse(body));
+    return Response.json(reply);
+  });
+  await rerunCases(two, ["CASE-3"]);
+  expect(sent.at(-1)?.input.analyst_corrections).toBeUndefined();
+
+  useDecisionStore.getState().record({
+    night: nightId(two), caseId: "CASE-4", aiVerdict: "FRAUD", verdict: "LEGIT", analyst: "Mina",
+    secondsToDecide: 9, note: "family shop", decidedAt: "2026-12-29T19:15:00.000Z",
+  });
+  reply = failed;
+  await rerunCases(two, ["CASE-3"]);
+  expect(sent.at(-1)?.input.analyst_corrections).toMatchObject([{ note: "family shop" }]);
+  const saved = () => useNightStore.getState().ai["N-42/CASE-3"].brief;
+  expect(saved()).toMatchObject({ data: good, corrections: [] });
+
+  reply = answer(good);
+  await rerunCases(two, ["CASE-3"]);
+  expect(saved()?.corrections).toMatchObject([{ note: "family shop" }]);
 });

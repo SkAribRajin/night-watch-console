@@ -49,3 +49,13 @@ woken and emptied, whoever controls it: prefer it over ACCOUNT_TAKEOVER for such
 
 /** Added to BRIEF_PROMPT when the claim checker found problems in the first answer. */
 export const REVIEW_PROMPT = `review holds your own earlier brief and the problems a program found in it. Write the brief again with those problems corrected and everything else unchanged. Remove an unsupported statement, or replace it with a fact from the input: do not say the same thing in other words. Keep the verdict and the family, unless a problem is about them. review is not evidence: never cite or mention it.`;
+
+/** Added to BRIEF_PROMPT when analysts have overridden the AI tonight. */
+export const CORRECTIONS_PROMPT = `Analyst corrections from tonight: learn from these. analyst_corrections lists other cases in which an analyst disagreed with your verdict: the signals of that case, your verdict, theirs, and their note. When the held transaction resembles one of them, let it guide how you weigh the same kind of signals. They are guidance, not evidence: their amounts, dates and events belong to other cases, so never repeat or cite them. A correction about a different kind of case changes nothing here.`;
+
+export const CALL_SCRIPT_PROMPT = `Write a short, warm phone script in simple Bangla (Bangla script) for a bank analyst calling a customer, especially an elderly one, about a payment on hold, with an English version. Introduce the bank, ask whether anyone told them to send money or to hurry, and advise them to hang up on callers who ask for money. The script must say the bank will never ask for an OTP, PIN or password. Never ask for those, and never blame the customer.
+The bank is Byte City Bank (বাইট সিটি ব্যাংক). Write [NAME] where the analyst says their own name. Address the customer politely as আপনি, without a name or a token. At most 9 short sentences, in words an elderly person uses, and the same content in both languages. Name all three in both languages: OTP, PIN and password (ওটিপি, পিন, পাসওয়ার্ড). The call is to find out what happened: do not accuse anyone, do not say that a fraud is certain, and do not reveal how the bank detects fraud or that another case exists.
+questions: 3 to 5 short questions in English that would settle what the brief lists as unknown. never_ask: what the analyst must never ask for, in English, including OTP, PIN and password.
+Use only facts in the input, and copy amounts exactly.
+${DATA_NOT_INSTRUCTIONS}
+${TOKENS}`;

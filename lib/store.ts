@@ -3,13 +3,22 @@ import { createJSONStorage, persist } from "zustand/middleware";
 import type { Review } from "./ai/input";
 import type { AiSuccess } from "./ai/result";
 import { safeLocalStorage } from "./storage";
-import type { Brief, MemoReading, MemoRisk, Night } from "./types";
+import type { CallScript } from "./call-script";
+import type { Brief, Correction, MemoReading, MemoRisk, Night } from "./types";
 
 /** An AI answer with the fingerprint of the input it was given. */
 export type Saved<T> = AiSuccess<T> & { input: string };
 
 /** What the AI has said about one case, still masked: restore it with lib/mask.ts to show it. */
-export type CaseAi = { memo?: Saved<MemoReading>; brief?: Saved<Brief> & { review?: Review } };
+export type CaseAi = {
+  memo?: Saved<MemoReading>;
+  brief?: Saved<Brief> & {
+    review?: Review;
+    /** The analyst corrections it was written with. */
+    corrections?: Correction[];
+  };
+  script?: Saved<CallScript>;
+};
 
 /** working: being read now or waiting its turn. failed: the last try gave no brief. */
 export type CaseAiStatus = "working" | "failed";
@@ -38,6 +47,14 @@ export function memoRisks(night: Night, ai: Record<string, CaseAi>): Record<stri
   }
   return risks;
 }
+
+/** The brief was written with analyst corrections. */
+export const hasFeedback = (brief: NonNullable<CaseAi["brief"]>): boolean =>
+  (brief.corrections ?? []).length > 0;
+
+/** A new brief would be written with other corrections than this one was. */
+export const isOutdated = (brief: NonNullable<CaseAi["brief"]>, now: Correction[]): boolean =>
+  JSON.stringify(brief.corrections ?? []) !== JSON.stringify(now);
 
 export const useNightStore = create<NightStore>()(
   persist(

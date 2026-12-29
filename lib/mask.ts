@@ -17,8 +17,8 @@ export type Mask = {
   restore: <T>(value: T) => T;
 };
 
-/** Memos, and what the AI wrote about them. */
-const MEMO_KEYS = new Set(["memo", "phrase", "english_meaning", "explanation", "what_would_confirm"]);
+/** Memos, what the AI wrote about them, and analysts' notes. */
+const MEMO_KEYS = new Set(["memo", "phrase", "english_meaning", "explanation", "what_would_confirm", "note"]);
 const ID_KEYS = new Set(["id", "account_id", "customer_id", "card_id", "device_id", "old_device_id", "new_device_id"]);
 
 const LETTER_OR_DIGIT = "[\\p{L}\\p{M}\\p{N}]";
@@ -149,11 +149,14 @@ function buildMask(night: Night): Mask {
 
   const hideText = (text: string, key: string) => {
     const pattern = MEMO_KEYS.has(key) ? inMemos : anywhere;
-    if (!pattern) return text;
-    return text.replace(pattern, (found) => {
-      const known = normal(found);
-      return tokenByText.get(known) ?? tokenByMemoText.get(known) ?? "HIDDEN";
-    });
+    const hidden = pattern
+      ? text.replace(pattern, (found) => {
+          const known = normal(found);
+          return tokenByText.get(known) ?? tokenByMemoText.get(known) ?? "HIDDEN";
+        })
+      : text;
+    // A number an analyst typed in a note is not in the night, so it has no token to restore.
+    return key === "note" ? hidden.replace(PHONE_OR_LONG_NUMBER, "HIDDEN-NUMBER") : hidden;
   };
 
   return {

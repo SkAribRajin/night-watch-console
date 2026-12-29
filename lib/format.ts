@@ -44,3 +44,12 @@ export function maskName(name: string): string {
 export function formatCount(n: number, noun: string): string {
   return `${wholeNumber.format(n)} ${noun}${n === 1 ? "" : "s"}`;
 }
+
+const dateAndTime = new Intl.DateTimeFormat("en-GB", {
+  timeZone: TIME_ZONE, day: "numeric", month: "short", hour: "2-digit", minute: "2-digit",
+});
+
+/** "29 Dec, 01:15" in Dhaka time. */
+export function formatDateTime(iso: string): string {
+  return dateAndTime.format(new Date(iso));
+}

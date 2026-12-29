@@ -322,7 +322,7 @@ Checks: zod, then the claim checker (section 8). Fallback: the case page shows t
 
 ### 3. Call script — `POST /api/call-script`
 
-Only for cases whose brief says NEED\_MORE\_INFO. Input: the masked brief, the signals and the memo reading. Output: `{ script_bn: string, script_en: string, questions: string[], never_ask: string[] }`. System prompt: “Write a short, warm phone script in simple Bangla (Bangla script) for a bank analyst calling a customer, especially an elderly one, about a payment on hold, with an English version underneath. Introduce the bank, ask whether anyone told them to send money or to hurry, and advise them to hang up on callers who ask for money. The script must say the bank will never ask for an OTP, PIN or password. Never ask for those, and never blame the customer.”
+Only for cases whose brief says NEED\_MORE\_INFO. Input: the masked brief, the signals and the memo reading. Output: `{ script_bn: string, script_en: string, questions: string[], never_ask: string[] }`. System prompt: “Write a short, warm phone script in simple Bangla (Bangla script) for a bank analyst calling a customer, especially an elderly one, about a payment on hold, with an English version underneath. Introduce the bank, ask whether anyone told them to send money or to hurry, and advise them to hang up on callers who ask for money. The script must say the bank will never ask for an OTP, PIN or password. Never ask for those, and never blame the customer.” Checks in code: the Bangla is in Bangla script, both versions name OTP, PIN and password only to say the bank never asks, no question asks for one, and amounts that are not in the case are flagged. If the AI fails, a fixed standard script in both languages is shown.
 
 ### 4. Chain story — `POST /api/chain-story`
 
@@ -411,17 +411,17 @@ Three columns on a laptop screen, stacked on narrow screens:
 
 **The decision bar** stays fixed at the bottom: Accept AI (A), FRAUD (F), LEGIT (L), NEED\_MORE\_INFO (M), an optional note, and the analyst’s name (picked once per session, remembered). After a decision, a toast confirms it and the next open case opens. For NEED\_MORE\_INFO, a “Draft call script” button opens the Bangla script (section 7) in a dialog with a copy button.
 
-**Timing:** start a timer when the case opens and stop it at the decision. Store `seconds_to_decide`.
+**Timing:** start a timer when the case opens and stop it at the decision. Store `seconds_to_decide`. Ignore a decision in the first 0.6 seconds, so a double key press cannot decide the next case unseen.
 
 **If the AI fails:** the middle column shows “AI unavailable: decide from the evidence” with a Retry button. Everything else still works.
 
 ### Audit (`/audit`)
 
-Every decision, newest first: time, case, analyst, AI verdict, human verdict, agreed or overridden, seconds to decide, note. An “Export CSV” button. A “Reset decisions” button with a confirmation dialog, for re-running the demo.
+Every decision, newest first: time, case, analyst, AI verdict, human verdict, agreed or overridden, seconds to decide, note. An “Export CSV” button. A “Reset decisions” button with a confirmation dialog, for re-running the demo. The log only grows: a new decision on a case is added, and the latest one counts. When a case first marked NEED\_MORE\_INFO, as the AI suggested, is later settled, it shows “Settled after more info”, not an override.
 
 ### Learning from overrides
 
-When an analyst’s verdict differs from the AI’s, save `{ signals summary, ai_verdict, human_verdict, note }` as an analyst correction. Include the 3 most recent corrections in later brief prompts, labelled “Analyst corrections from tonight: learn from these”. On the queue, mark briefs created after a correction with a small “updated with analyst feedback” tag, and offer “Re-run AI” on open cases.
+When an analyst’s verdict differs from the AI’s, save `{ signals summary, ai_verdict, human_verdict, note }` as an analyst correction. Include the 3 most recent corrections in later brief prompts, labelled “Analyst corrections from tonight: learn from these”. On the queue, mark briefs created after a correction with a small “updated with analyst feedback” tag, and offer “Re-run AI” on open cases. Corrections are masked like everything else, long numbers in notes are hidden, and a case never receives its own correction. The claim checker does not accept a correction as evidence about another case.
 
 ## Network view, rule lab and scorecard
 

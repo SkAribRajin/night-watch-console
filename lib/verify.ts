@@ -69,6 +69,14 @@ export function verifyBrief(brief: Brief, input: BriefInput): Verification {
   return { status: issues.length === 0 ? "verified" : "warnings", issues };
 }
 
+/** Amounts and ids in a text, such as a call script, that the input does not contain. */
+export function findInvented(text: string, input: BriefInput): string[] {
+  const evidence = collectEvidence(input);
+  return [
+    ...new Set(splitSentences(text).flatMap((sentence) => checkSentence(sentence, evidence, false))),
+  ];
+}
+
 /** The event numbers a brief may cite: every one of them has a row on the case page. */
 export function knownSeqs({ held_event, timeline, related_events }: BriefInput): Set<number> {
   return new Set([held_event, ...timeline, ...related_events].map(({ seq }) => seq));
@@ -105,7 +113,7 @@ type Unit = "taka" | "percent" | "second" | "minute" | "hour" | "day" | "month" 
 type Figure = { value: number; unit: Unit | null; shown: string; isWord: boolean; after: string };
 
 const UNITS: [Unit, RegExp][] = [
-  ["taka", /^(?:taka|tk|bdt)\b|^৳/i],
+  ["taka", /^(?:taka|tk|bdt)\b|^৳|^টাকা/i],
   ["percent", /^%|^(?:percent|per cent)\b/i],
   ["second", /^(?:seconds?|secs?)\b/i],
   ["minute", /^(?:minutes?|mins?)\b/i],
@@ -226,6 +234,8 @@ function collectEvidence(input: BriefInput): Evidence {
     }
   };
   const walk = (value: unknown, key: string) => {
+    // Corrections describe other cases: their figures prove nothing about this one.
+    if (key === "analyst_corrections") return;
     if (typeof value === "string") {
       readText(value);
       // The page shows Dhaka time, whatever offset the file uses.

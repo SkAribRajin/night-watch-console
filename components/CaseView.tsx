@@ -6,13 +6,15 @@ import { useMemo } from "react";
 import { SeverityBadge } from "@/components/Badges";
 import { BriefCard } from "@/components/BriefCard";
 import { Card } from "@/components/Card";
+import { DecisionBar } from "@/components/DecisionBar";
 import { MemoCard } from "@/components/MemoCard";
 import { RequireNight } from "@/components/RequireNight";
 import { SeqChip } from "@/components/SeqChip";
 import { Timeline } from "@/components/Timeline";
 import { currentAnswers } from "@/lib/ai/input";
-import { retryCase } from "@/lib/ai/prefetch";
+import { rerunCases, retryCase } from "@/lib/ai/prefetch";
 import { getCaseFile, type CaseFile } from "@/lib/cases";
+import { correctionsFor, useDecisionStore } from "@/lib/decisions";
 import { memoOf } from "@/lib/describe";
 import { formatCount, formatTaka } from "@/lib/format";
 import { getMask } from "@/lib/mask";
@@ -39,6 +41,11 @@ function Case({ night, caseId }: { night: Night; caseId: string }) {
   const ai = useNightStore((state) => state.ai[key]);
   const status = useNightStore((state) => state.aiStatus[key]);
   const answers = useMemo(() => currentAnswers(night, caseId, ai), [night, caseId, ai]);
+  const decisions = useDecisionStore((state) => state.decisions);
+  const corrections = useMemo(
+    () => correctionsFor(night, caseId, decisions),
+    [night, caseId, decisions],
+  );
   const mask = getMask(night);
   const reading = useMemo(() => mask.restore(answers.memo?.data), [mask, answers.memo]);
   if (!file) {
@@ -52,7 +59,7 @@ function Case({ night, caseId }: { night: Night; caseId: string }) {
   const { event, related, timeline, held } = file;
   const accountId = "account_id" in event ? event.account_id : file.customer.account_id;
   return (
-    <>
+    <div className="pb-40">
       <header className="mb-6 flex flex-wrap items-center gap-x-4 gap-y-2">
         <h1 className="text-2xl font-semibold tracking-tight">{caseId}</h1>
         <p className="text-lg">
@@ -80,7 +87,9 @@ function Case({ night, caseId }: { night: Night; caseId: string }) {
           memo={answers.text}
           mask={mask}
           status={status}
+          corrections={corrections}
           onRetry={() => void retryCase(night, caseId)}
+          onRerun={() => void rerunCases(night, [caseId])}
         />
 
         <div className="space-y-6">
@@ -94,7 +103,15 @@ function Case({ night, caseId }: { night: Night; caseId: string }) {
           <RulesCard rules={file.rules} />
         </div>
       </div>
-    </>
+      <DecisionBar
+        key={caseId}
+        night={night}
+        caseId={caseId}
+        brief={answers.brief?.data ?? null}
+        input={answers.input}
+        aiFailed={status === "failed"}
+      />
+    </div>
   );
 }
 

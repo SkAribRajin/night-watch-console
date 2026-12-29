@@ -153,6 +153,25 @@ export type Verdict = z.infer<typeof verdictSchema>;
 export type MemoRisk = z.infer<typeof memoRiskSchema>;
 export type Truth = z.infer<typeof truthSchema>;
 
+/** One override of the AI by an analyst, masked, as later briefs see it. */
+export const correctionSchema = z.strictObject({
+  signals: z.array(z.string()),
+  ai_verdict: verdictSchema,
+  human_verdict: verdictSchema,
+  note: z.string(),
+});
+
+export type Correction = z.infer<typeof correctionSchema>;
+
+/** A signal as the AI receives it. */
+export const signalSchema = z.strictObject({
+  id: z.string(),
+  label: z.string(),
+  value: z.union([z.string(), z.number(), z.boolean()]),
+  severity: z.string(),
+  evidence_seqs: z.array(z.number()),
+});
+
 export type Severity = "high" | "medium" | "low" | "good";
 
 /** One fact about an event, in plain English, with the events that prove it. */

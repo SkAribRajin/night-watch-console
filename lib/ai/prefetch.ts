@@ -1,8 +1,10 @@
+import type { CallScript, CallScriptInput } from "../call-script";
 import { buildQueue } from "../cases";
+import { correctionsFor, useDecisionStore, verdictsOf } from "../decisions";
 import { caseKey, memoRisks, useNightStore, type AiHealth, type CaseAi, type CaseAiStatus } from "../store";
 import type { Brief, MemoReading, Night } from "../types";
 import { verifyBrief, type Issue } from "../verify";
-import { currentAnswers, fingerprint, type BriefInput, type Review } from "./input";
+import { buildBriefInput, currentAnswers, fingerprint, type BriefInput, type Review } from "./input";
 import type { AiResult, AiSuccess } from "./result";
 
 /*
@@ -15,6 +17,8 @@ const CASES_AT_ONCE = 3;
 const MAX_WAITS = 6;
 /** How often a brief waits for the stronger models before any model may write it. */
 const STRONG_WAITS = 2;
+/** An analyst is watching, and the standard script is a good answer too. */
+const SCRIPT_WAITS = 1;
 const DEFAULT_WAIT_MS = 15_000;
 const MAX_WAIT_MS = 60_000;
 /** A little longer than the server's own limit, so that the server answers first. */
@@ -38,7 +42,7 @@ export function startPrefetch(night: Night): () => void {
 
   const run = async () => {
     await forEachCase(caseIds, isStopped, (caseId) => readMemo(night, caseId, isStopped));
-    const order = buildQueue(night, {}, memoRisks(night, useNightStore.getState().ai));
+    const order = currentQueue(night);
     const ordered = order.map(({ caseId }) => caseId);
     await forEachCase(ordered, isStopped, (caseId) => writeBrief(night, caseId, isStopped));
   };
@@ -49,6 +53,12 @@ export function startPrefetch(night: Night): () => void {
     stopped = true;
     clearTimeout(timer);
   };
+}
+
+/** Open cases first, in the order the queue shows them. */
+function currentQueue(night: Night) {
+  const verdicts = verdictsOf(night, useDecisionStore.getState().decisions);
+  return buildQueue(night, verdicts, memoRisks(night, useNightStore.getState().ai));
 }
 
 /** Runs a job for every case, a few at a time. */
@@ -66,25 +76,50 @@ async function forEachCase(
 
 /** Tries one case again, after a failure. */
 export async function retryCase(night: Night, caseId: string): Promise<void> {
-  const goOn = () => false;
+  const isStopped = isReplaced(night);
   setStatus(caseKey(night, caseId), "working");
-  await readMemo(night, caseId, goOn);
-  await writeBrief(night, caseId, goOn);
+  await readMemo(night, caseId, isStopped);
+  await writeBrief(night, caseId, isStopped);
+}
+
+/** Writes briefs again, with tonight's corrections. The old ones stay until the new ones arrive. */
+export async function rerunCases(night: Night, caseIds: string[]): Promise<void> {
+  const isStopped = isReplaced(night);
+  for (const caseId of caseIds) setStatus(caseKey(night, caseId), "working");
+  await forEachCase(caseIds, isStopped, (caseId) => writeBrief(night, caseId, isStopped, true));
+}
+
+/** Another night was loaded, so answers about this one are no longer wanted. */
+const isReplaced = (night: Night) => () => useNightStore.getState().night !== night;
+
+/** Drafts the call script of one case, unless a saved one still fits. */
+export async function draftCallScript(
+  night: Night,
+  caseId: string,
+  input: CallScriptInput,
+): Promise<AiResult<CallScript>> {
+  const key = caseKey(night, caseId);
+  const print = fingerprint(input);
+  const saved = useNightStore.getState().ai[key]?.script;
+  if (saved?.input === print) return saved;
+  const result = await ask<CallScript>("/api/call-script", input, isReplaced(night), SCRIPT_WAITS);
+  if (result.ok) update(key, (old) => ({ ...old, script: { ...result, input: print } }));
+  return result;
 }
 
 /** Drops answers that belong to a different input, and marks the case unless it is already done. */
 function prepare(night: Night, caseId: string): void {
   const key = caseKey(night, caseId);
   const { memo, brief } = finalAnswers(night, caseId);
-  update(key, () => ({ memo, brief }));
+  update(key, ({ script }) => ({ memo, brief, script }));
   setStatus(key, brief ? undefined : "working");
 }
 
 /** Saved answers worth keeping. A brief written without the memo reading is not final. */
 function finalAnswers(night: Night, caseId: string) {
   const saved = useNightStore.getState().ai[caseKey(night, caseId)];
-  const { text, memo, input, brief } = currentAnswers(night, caseId, saved);
-  return { text, memo, input, brief: memo || !text ? brief : undefined };
+  const { text, memo, brief } = currentAnswers(night, caseId, saved);
+  return { text, memo, brief: memo || !text ? brief : undefined };
 }
 
 async function readMemo(night: Night, caseId: string, isStopped: () => boolean): Promise<void> {
@@ -96,15 +131,25 @@ async function readMemo(night: Night, caseId: string, isStopped: () => boolean):
   update(caseKey(night, caseId), (saved) => ({ ...saved, memo }));
 }
 
-async function writeBrief(night: Night, caseId: string, isStopped: () => boolean): Promise<void> {
+async function writeBrief(
+  night: Night,
+  caseId: string,
+  isStopped: () => boolean,
+  again = false,
+): Promise<void> {
   const key = caseKey(night, caseId);
-  const { input, brief } = finalAnswers(night, caseId);
-  if (brief) return;
+  const { memo, brief } = finalAnswers(night, caseId);
+  if (brief && !again) return;
+  const corrections = correctionsFor(night, caseId, useDecisionStore.getState().decisions);
+  const input = buildBriefInput(night, caseId, memo?.data ?? null, corrections);
   if (!input) return;
   const result = await askBrief(input, isStopped);
   if (result.ok) {
     const checked = await reviewOnce(result, input);
-    update(key, (saved) => ({ ...saved, brief: { ...checked, input: fingerprint(input) } }));
+    update(key, (saved) => ({
+      ...saved,
+      brief: { ...checked, corrections, input: fingerprint(input) },
+    }));
   }
   if (!isStopped()) setStatus(key, result.ok ? undefined : "failed");
 }

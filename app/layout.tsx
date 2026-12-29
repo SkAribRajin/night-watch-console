@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Geist, Noto_Sans_Bengali } from "next/font/google";
 import { AiWorker } from "@/components/AiWorker";
+import { DecisionNotice } from "@/components/DecisionNotice";
 import { TopBar } from "@/components/TopBar";
 import { cn } from "@/lib/utils";
 import "./globals.css";
@@ -22,6 +23,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       <body className="min-h-screen antialiased">
         <AiWorker />
         <TopBar />
+        <DecisionNotice />
         <main className="mx-auto max-w-7xl px-4 py-8">{children}</main>
       </body>
     </html>

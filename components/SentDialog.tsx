@@ -1,7 +1,8 @@
 "use client";
 
-import { Lock, X } from "lucide-react";
+import { Lock } from "lucide-react";
 import { useRef } from "react";
+import { Dialog } from "@/components/Dialog";
 import { Button } from "@/components/ui/button";
 
 type Props = { memo: string | null; input: unknown; review?: unknown };
@@ -17,40 +18,15 @@ export function SentDialog({ memo, input, review }: Props) {
       <Button variant="outline" size="sm" onClick={() => dialog.current?.showModal()}>
         See what was sent
       </Button>
-      <dialog
+      <Dialog
         ref={dialog}
-        aria-labelledby="sent-title"
-        // A click on the dialog element itself is a click on the backdrop around its content.
-        onClick={(event) => event.target === dialog.current && dialog.current.close()}
-        className="m-auto w-[min(56rem,92vw)] rounded-lg border bg-background p-0 text-foreground backdrop:bg-black/40"
+        title="What was sent to the AI"
+        note="Customer names, account numbers, cards and devices are replaced by tokens. Outside payee names are kept, because the name itself can be evidence."
       >
-        <div className="flex max-h-[85vh] flex-col gap-3 p-4">
-          <div className="flex items-start justify-between gap-4">
-            <div>
-              <h2 id="sent-title" className="text-base font-semibold">
-                What was sent to the AI
-              </h2>
-              <p className="text-sm text-muted-foreground">
-                Customer names, account numbers, cards and devices are replaced by tokens. Outside payee
-                names are kept, because the name itself can be evidence.
-              </p>
-            </div>
-            <Button
-              variant="ghost"
-              size="icon"
-              aria-label="Close"
-              onClick={() => dialog.current?.close()}
-            >
-              <X aria-hidden />
-            </Button>
-          </div>
-          <div className="space-y-3 overflow-auto">
-            {memo && <Sent title="To read the memo" data={{ memo }} />}
-            <Sent title="To write the brief" data={input} />
-            {review !== undefined && <Sent title="To correct the brief" data={{ review }} />}
-          </div>
-        </div>
-      </dialog>
+        {memo && <Sent title="To read the memo" data={{ memo }} />}
+        <Sent title="To write the brief" data={input} />
+        {review !== undefined && <Sent title="To correct the brief" data={{ review }} />}
+      </Dialog>
     </div>
   );
 }

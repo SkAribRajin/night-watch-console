@@ -3,6 +3,7 @@
 import { MoonStar } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { latestDecisions, useDecisionStore } from "@/lib/decisions";
 import { formatNightRange } from "@/lib/format";
 import { NAV_LINKS } from "@/lib/nav";
 import { useNightStore, type AiHealth } from "@/lib/store";
@@ -18,6 +19,7 @@ const HEALTH: Record<AiHealth, { style: string; label: string }> = {
 export function TopBar() {
   const pathname = usePathname();
   const night = useNightStore((state) => state.night);
+  const decisions = useDecisionStore((state) => state.decisions);
   const health = HEALTH[useNightStore((state) => state.aiHealth)];
 
   return (
@@ -51,6 +53,9 @@ export function TopBar() {
             <span className="flex items-center gap-1.5">
               <span className={cn("size-2 rounded-full", health.style)} aria-hidden />
               {health.label}
+            </span>
+            <span>
+              {latestDecisions(night, decisions).size} of {night.held.length} decided
             </span>
             <span>
               {night.night} · {formatNightRange(night)}

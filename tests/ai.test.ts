@@ -18,7 +18,7 @@ const apiError = (statusCode: number, responseBody = "") =>
 const timeout = Object.assign(new Error("slow"), { name: "TimeoutError" });
 
 describe("callJSON", () => {
-  let call: () => Promise<unknown>;
+  let call: (choice?: "light" | "strong" | "all") => Promise<unknown>;
   const modelsTried = () => generateObject.mock.calls.map(([options]) => options.model);
 
   beforeEach(async () => {
@@ -28,7 +28,7 @@ describe("callJSON", () => {
     vi.stubEnv("AI_FALLBACK_MODEL", "backup");
     generateObject.mockReset();
     const { callJSON } = await import("@/lib/ai/client");
-    call = () => callJSON("test", "system", "user", schema, "low");
+    call = (choice = "all") => callJSON("test", "system", "user", schema, "low", choice);
   });
 
   it("returns the answer with its model and tokens", async () => {
@@ -62,6 +62,16 @@ describe("callJSON", () => {
     expect(modelsTried()).toEqual(["main", "backup", "second"]);
     expect(await call()).toMatchObject({ ok: false, kind: "busy" });
     expect(generateObject).toHaveBeenCalledTimes(3);
+  });
+
+  it("keeps weaker models for easy work, or until any model may answer", async () => {
+    vi.stubEnv("AI_FALLBACK_MODEL", "backup,weak");
+    generateObject.mockRejectedValue(new Error("bad json"));
+    await call("strong");
+    expect(modelsTried()).toEqual(["main", "backup"]);
+    generateObject.mockClear();
+    await call("light");
+    expect(modelsTried()).toEqual(["weak", "backup", "main"]);
   });
 
   it("retries a single model once after an invalid answer", async () => {

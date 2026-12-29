@@ -1,8 +1,9 @@
 import { buildQueue } from "../cases";
 import { caseKey, memoRisks, useNightStore, type AiHealth, type CaseAi, type CaseAiStatus } from "../store";
 import type { Brief, MemoReading, Night } from "../types";
-import { currentAnswers, fingerprint } from "./input";
-import type { AiResult } from "./result";
+import { verifyBrief, type Issue } from "../verify";
+import { currentAnswers, fingerprint, type BriefInput, type Review } from "./input";
+import type { AiResult, AiSuccess } from "./result";
 
 /*
  * Reads every case in the background, a few at a time.
@@ -12,6 +13,8 @@ import type { AiResult } from "./result";
 
 const CASES_AT_ONCE = 3;
 const MAX_WAITS = 6;
+/** How often a brief waits for the stronger models before any model may write it. */
+const STRONG_WAITS = 2;
 const DEFAULT_WAIT_MS = 15_000;
 const MAX_WAIT_MS = 60_000;
 /** A little longer than the server's own limit, so that the server answers first. */
@@ -97,11 +100,52 @@ async function writeBrief(night: Night, caseId: string, isStopped: () => boolean
   const key = caseKey(night, caseId);
   const { input, brief } = finalAnswers(night, caseId);
   if (brief) return;
-  const result = await ask<Brief>("/api/brief", input, isStopped);
+  if (!input) return;
+  const result = await askBrief(input, isStopped);
   if (result.ok) {
-    update(key, (saved) => ({ ...saved, brief: { ...result, input: fingerprint(input) } }));
+    const checked = await reviewOnce(result, input);
+    update(key, (saved) => ({ ...saved, brief: { ...checked, input: fingerprint(input) } }));
   }
   if (!isStopped()) setStatus(key, result.ok ? undefined : "failed");
+}
+
+/** A brief is hard work: weaker models only write it when the stronger ones cannot. */
+async function askBrief(input: BriefInput, isStopped: () => boolean): Promise<AiResult<Brief>> {
+  const result = await ask<Brief>("/api/brief", { input }, isStopped, STRONG_WAITS);
+  if (result.ok || result.kind === "setup" || isStopped()) return result;
+  return ask<Brief>("/api/brief", { input, any_model: true }, isStopped);
+}
+
+/** Sends a brief with unsupported claims back once, and keeps the better of the two answers. */
+async function reviewOnce(
+  first: AiSuccess<Brief>,
+  input: BriefInput,
+): Promise<AiSuccess<Brief> & { review?: Review }> {
+  const { issues } = verifyBrief(first.data, input);
+  if (issues.length === 0) return first;
+  const problems = issues.map(({ where, text, problem }) =>
+    text ? `${where}: "${text}": ${problem}` : problem,
+  );
+  const review = { your_brief: first.data, problems };
+  const second = await post<Brief>("/api/brief", { input, review, any_model: true });
+  if (!second.ok) return first;
+  const better = isImproved(first.data, issues, second.data, input) ? second : first;
+  return {
+    ...better,
+    review,
+    ms: first.ms + second.ms,
+    usage: {
+      inputTokens: first.usage.inputTokens + second.usage.inputTokens,
+      outputTokens: first.usage.outputTokens + second.usage.outputTokens,
+    },
+  };
+}
+
+/** Fewer problems, and the same verdict unless the verdict itself was one of them. */
+export function isImproved(first: Brief, issues: Issue[], second: Brief, input: BriefInput): boolean {
+  const sameVerdict = first.verdict === second.verdict && first.family === second.family;
+  if (!sameVerdict && !issues.some(({ where }) => where === "verdict")) return false;
+  return verifyBrief(second, input).issues.length < issues.length;
 }
 
 /** Calls one AI route. When the AI is busy, waits as long as it asks and tries again. */
@@ -109,6 +153,7 @@ async function ask<T>(
   url: string,
   body: unknown,
   isStopped: () => boolean,
+  maxWaits = MAX_WAITS,
 ): Promise<AiResult<T>> {
   for (let waits = 0; ; waits++) {
     while (pausedUntil > Date.now() && !isStopped()) {
@@ -121,7 +166,7 @@ async function ask<T>(
       setHealth(result.ms > SLOW_MS ? "slow" : "working");
       return result;
     }
-    if (result.kind !== "busy" || waits === MAX_WAITS) {
+    if (result.kind !== "busy" || waits === maxWaits) {
       setHealth("unavailable");
       return result;
     }

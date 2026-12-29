@@ -1,5 +1,6 @@
 import { create } from "zustand";
 import { createJSONStorage, persist } from "zustand/middleware";
+import type { Review } from "./ai/input";
 import type { AiSuccess } from "./ai/result";
 import { safeLocalStorage } from "./storage";
 import type { Brief, MemoReading, MemoRisk, Night } from "./types";
@@ -8,7 +9,7 @@ import type { Brief, MemoReading, MemoRisk, Night } from "./types";
 export type Saved<T> = AiSuccess<T> & { input: string };
 
 /** What the AI has said about one case, still masked: restore it with lib/mask.ts to show it. */
-export type CaseAi = { memo?: Saved<MemoReading>; brief?: Saved<Brief> };
+export type CaseAi = { memo?: Saved<MemoReading>; brief?: Saved<Brief> & { review?: Review } };
 
 /** working: being read now or waiting its turn. failed: the last try gave no brief. */
 export type CaseAiStatus = "working" | "failed";

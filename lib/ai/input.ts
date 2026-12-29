@@ -3,10 +3,10 @@ import { getCaseFile } from "../cases";
 import { memoOf } from "../describe";
 import { getMask } from "../mask";
 import type { CaseAi } from "../store";
-import { memoReadingSchema, type MemoReading, type Night, type NightEvent } from "../types";
+import { briefSchema, memoReadingSchema, type MemoReading, type Night, type NightEvent } from "../types";
 
 /** Raise this whenever a prompt or an input changes, so saved answers are asked for again. */
-const VERSION = 4;
+const VERSION = 5;
 
 const compactEvent = z.looseObject({ seq: z.number(), type: z.string(), ts: z.string() });
 
@@ -32,6 +32,21 @@ export const briefInputSchema = z.strictObject({
 });
 
 export type BriefInput = z.infer<typeof briefInputSchema>;
+
+/** A first answer with what the claim checker found in it, sent back once to be corrected. */
+export const reviewSchema = z.strictObject({
+  your_brief: briefSchema,
+  problems: z.array(z.string().max(2000)).min(1).max(50),
+});
+
+export type Review = z.infer<typeof reviewSchema>;
+
+export const briefRequestSchema = z.strictObject({
+  input: briefInputSchema,
+  review: reviewSchema.optional(),
+  /** True when the stronger models had their chance and any model may answer. */
+  any_model: z.boolean().optional(),
+});
 
 /**
  * Builds the input of a brief from computed facts, already masked: this is exactly what is sent.

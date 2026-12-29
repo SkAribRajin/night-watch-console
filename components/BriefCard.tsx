@@ -10,13 +10,12 @@ import { Button } from "@/components/ui/button";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import type { BriefInput } from "@/lib/ai/input";
 import type { Mask } from "@/lib/mask";
-import type { CaseAiStatus, Saved } from "@/lib/store";
-import type { Brief } from "@/lib/types";
+import type { CaseAi, CaseAiStatus } from "@/lib/store";
 import { knownSeqs, splitSentences, verifyBrief, type Issue } from "@/lib/verify";
 
 type Props = {
   /** Still masked, like the input it answers. */
-  brief: Saved<Brief> | undefined;
+  brief: CaseAi["brief"];
   input: BriefInput | null;
   memo: string | null;
   mask: Mask;
@@ -45,10 +44,15 @@ export function BriefCard({ brief, input, memo, mask, status, onRetry }: Props) 
   );
 }
 
-type ContentProps = { saved: Saved<Brief>; input: BriefInput; memo: string | null; mask: Mask };
+type ContentProps = {
+  saved: NonNullable<CaseAi["brief"]>;
+  input: BriefInput;
+  memo: string | null;
+  mask: Mask;
+};
 
 function BriefContent({ saved, input, memo, mask }: ContentProps) {
-  const { data: brief, model, ms } = saved;
+  const { data: brief, model, ms, review } = saved;
   const { issues } = useMemo(() => verifyBrief(brief, input), [brief, input]);
   const known = useMemo(() => knownSeqs(input), [input]);
   const checked = { issues, mask };
@@ -111,9 +115,10 @@ function BriefContent({ saved, input, memo, mask }: ContentProps) {
               <Checked text={brief.next_action} where="next_action" {...checked} />
             </p>
           </Part>
-          <SentDialog memo={memo} input={input} />
+          <SentDialog memo={memo} input={input} review={review} />
           <p className="text-xs text-muted-foreground">
-            Written by {model} in {(ms / 1000).toFixed(1)} s. Code checks the event numbers, ids and
+            Written by {model} in {(ms / 1000).toFixed(1)} s
+            {review && ", sent back once by the checker"}. Code checks the event numbers, ids and
             figures; the judgement is still yours.
           </p>
         </div>

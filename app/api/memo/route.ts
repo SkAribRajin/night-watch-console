@@ -14,7 +14,7 @@ export async function POST(request: Request) {
   if (!body) return badRequest();
 
   const user = JSON.stringify({ memo: body.memo });
-  const result = await callJSON("memo", MEMO_PROMPT, user, memoReadingSchema, "low");
+  const result = await callJSON("memo", MEMO_PROMPT, user, memoReadingSchema, "low", "light");
   return Response.json(
     result.ok ? { ...result, data: keepRealPhrases(body.memo, result.data) } : result,
   );

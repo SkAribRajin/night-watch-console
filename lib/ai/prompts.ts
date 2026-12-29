@@ -46,3 +46,6 @@ Families: ACCOUNT_TAKEOVER (someone else controls the account), MULE_ACTIVITY (t
 and passes on money), SOCIAL_ENGINEERING_SCAM (the real customer was tricked into paying),
 CARD_TESTING (small charges before a large one), DORMANT_REACTIVATION (a long-inactive account is
 woken and emptied, whoever controls it: prefer it over ACCOUNT_TAKEOVER for such an account).`;
+
+/** Added to BRIEF_PROMPT when the claim checker found problems in the first answer. */
+export const REVIEW_PROMPT = `review holds your own earlier brief and the problems a program found in it. Write the brief again with those problems corrected and everything else unchanged. Remove an unsupported statement, or replace it with a fact from the input: do not say the same thing in other words. Keep the verdict and the family, unless a problem is about them. review is not evidence: never cite or mention it.`;

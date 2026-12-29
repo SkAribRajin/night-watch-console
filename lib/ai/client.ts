@@ -16,6 +16,21 @@ const DEFAULT_MODEL = "gemini-3.8-flash";
 /** Every model has its own free limit, so a second backup keeps a busy night going. */
 const DEFAULT_FALLBACK_MODELS = "gemini-3.5-flash-lite,gemini-3.1-flash-lite";
 
+/**
+ * Which models may answer, and in which order.
+ * light: easy work, weakest model first, to save the strong ones' free requests for the briefs.
+ * strong: only the main model and the first backup. all: the weaker backups too, after those.
+ */
+export type ModelChoice = "light" | "strong" | "all";
+
+function chooseModels(choice: ModelChoice): string[] {
+  const main = process.env.AI_MODEL || DEFAULT_MODEL;
+  const backups = (process.env.AI_FALLBACK_MODEL || DEFAULT_FALLBACK_MODELS).split(",");
+  const models = [...new Set([main, ...backups].map((model) => model.trim()).filter(Boolean))];
+  if (choice === "light") return models.reverse();
+  return choice === "strong" ? models.slice(0, 2) : models;
+}
+
 /** Until when each model is skipped. Kept per server instance, so it is only a shortcut. */
 const restingUntil = new Map<string, number>();
 
@@ -32,11 +47,10 @@ export async function callJSON<T>(
   user: string,
   schema: z.ZodType<T>,
   thinkingLevel: "low" | "medium",
+  choice: ModelChoice,
 ): Promise<AiResult<T>> {
   const started = Date.now();
-  const main = process.env.AI_MODEL || DEFAULT_MODEL;
-  const backups = (process.env.AI_FALLBACK_MODEL || DEFAULT_FALLBACK_MODELS).split(",");
-  const models = [...new Set([main, ...backups].map((model) => model.trim()).filter(Boolean))];
+  const models = chooseModels(choice);
   const restLeft = (model: string) => (restingUntil.get(model) ?? 0) - started;
   const ready = models.filter((model) => restLeft(model) <= 0);
 

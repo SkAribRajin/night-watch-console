@@ -4,10 +4,10 @@ import { Lock, X } from "lucide-react";
 import { useRef } from "react";
 import { Button } from "@/components/ui/button";
 
-type Props = { memo: string | null; input: unknown };
+type Props = { memo: string | null; input: unknown; review?: unknown };
 
 /** The lock on a brief, with a button that opens exactly what the AI was given. */
-export function SentDialog({ memo, input }: Props) {
+export function SentDialog({ memo, input, review }: Props) {
   const dialog = useRef<HTMLDialogElement>(null);
   return (
     <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
@@ -47,6 +47,7 @@ export function SentDialog({ memo, input }: Props) {
           <div className="space-y-3 overflow-auto">
             {memo && <Sent title="To read the memo" data={{ memo }} />}
             <Sent title="To write the brief" data={input} />
+            {review !== undefined && <Sent title="To correct the brief" data={{ review }} />}
           </div>
         </div>
       </dialog>

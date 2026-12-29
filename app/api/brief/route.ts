@@ -1,15 +1,17 @@
 import { callJSON } from "@/lib/ai/client";
-import { briefInputSchema } from "@/lib/ai/input";
-import { BRIEF_PROMPT } from "@/lib/ai/prompts";
+import { briefRequestSchema } from "@/lib/ai/input";
+import { BRIEF_PROMPT, REVIEW_PROMPT } from "@/lib/ai/prompts";
 import { badRequest, readBody } from "@/lib/ai/route";
 import { briefSchema } from "@/lib/types";
 
 export const maxDuration = 30;
 
 export async function POST(request: Request) {
-  const input = await readBody(request, briefInputSchema);
-  if (!input) return badRequest();
-  return Response.json(
-    await callJSON("brief", BRIEF_PROMPT, JSON.stringify(input), briefSchema, "medium"),
-  );
+  const body = await readBody(request, briefRequestSchema);
+  if (!body) return badRequest();
+  const { input, review, any_model } = body;
+  const system = review ? `${BRIEF_PROMPT}\n\n${REVIEW_PROMPT}` : BRIEF_PROMPT;
+  const user = JSON.stringify(review ? { ...input, review } : input);
+  const models = any_model ? "all" : "strong";
+  return Response.json(await callJSON("brief", system, user, briefSchema, "medium", models));
 }

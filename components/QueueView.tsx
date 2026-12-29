@@ -11,17 +11,14 @@ import {
   VerdictBadge,
   VerifiedBadge,
 } from "@/components/Badges";
+import { MissedInNight } from "@/components/MissedNotice";
 import { RequireNight } from "@/components/RequireNight";
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipProvider,
-  TooltipTrigger,
-} from "@/components/ui/tooltip";
+import { RuleTag } from "@/components/RuleTag";
 import { Button } from "@/components/ui/button";
+import { useMissed } from "@/components/use-missed";
 import { currentAnswers } from "@/lib/ai/input";
 import { rerunCases } from "@/lib/ai/prefetch";
-import { buildQueue, type HoldingRule, type QueueRow } from "@/lib/cases";
+import { buildQueue, type QueueRow } from "@/lib/cases";
 import { correctionsFor, decisionStats, useDecisionStore, verdictsOf } from "@/lib/decisions";
 import { formatCount, formatNumber, maskName } from "@/lib/format";
 import {
@@ -34,11 +31,12 @@ import {
 } from "@/lib/store";
 import type { Night, Verdict } from "@/lib/types";
 import { verifyBrief } from "@/lib/verify";
+import { eventName } from "@/lib/words";
 
 /** How long a case takes by hand today (docs/problem.md). */
 const BASELINE_SECONDS = 360;
 
-const COLUMNS = ["Case", "Customer", "Amount (Taka)", "Type", "Held by", "Signals", "AI suggestion", "Status"];
+const COLUMNS = ["Case", "Customer", "Amount (Taka)", "Type", "Held because", "Warning signs", "AI suggestion", "Status"];
 
 export function QueueView() {
   return <RequireNight>{(night) => <Queue night={night} />}</RequireNight>;
@@ -68,16 +66,22 @@ function Queue({ night }: { night: Night }) {
       ),
     [night, ai, decisions],
   );
+  const check = useMissed(night);
   const open = rows.filter(({ status }) => status === "OPEN");
   const toRerun = open
     .map(({ caseId }) => caseId)
     .filter((id) => suggestions.get(id)?.outdated && aiStatus[caseKey(night, id)] !== "working");
 
   if (rows.length === 0) {
-    return <p className="text-muted-foreground">Night {night.night} has no held transactions.</p>;
+    return (
+      <>
+        <MissedInNight check={check} />
+        <p className="text-muted-foreground">Night {night.night} has no held transactions.</p>
+      </>
+    );
   }
   return (
-    <TooltipProvider delay={100}>
+    <>
       <div className="mb-4 flex min-h-8 flex-wrap items-center gap-x-4 gap-y-2 text-sm">
         <p>
           <strong>{open.length}</strong> open · <strong>{stats.decided}</strong> decided
@@ -100,6 +104,7 @@ function Queue({ night }: { night: Night }) {
           </Button>
         )}
       </div>
+      <MissedInNight check={check} />
       <div className="overflow-x-auto rounded-lg border">
         <table className="w-full text-left text-sm">
           <thead className="bg-muted text-muted-foreground">
@@ -127,7 +132,7 @@ function Queue({ night }: { night: Night }) {
           </tbody>
         </table>
       </div>
-    </TooltipProvider>
+    </>
   );
 }
 
@@ -161,7 +166,7 @@ function Row({ row, suggestion, status }: RowProps) {
       <td className="px-3 py-2.5 text-right tabular-nums">
         {row.amount === null ? "—" : formatNumber(row.amount)}
       </td>
-      <td className="px-3 py-2.5 whitespace-nowrap">{row.type}</td>
+      <td className="px-3 py-2.5 whitespace-nowrap">{eventName(row.type)}</td>
       <td className="px-3 py-2.5">
         <div className="flex flex-wrap gap-1">
           {row.rules.map((rule) => (
@@ -175,7 +180,7 @@ function Row({ row, suggestion, status }: RowProps) {
             {row.highSignals} <SeverityBadge severity="high" />
           </>
         ) : (
-          <span className="text-muted-foreground">none high</span>
+          <span className="text-muted-foreground">no high ones</span>
         )}
       </td>
       <td className="px-3 py-2.5 whitespace-nowrap text-muted-foreground">
@@ -192,7 +197,7 @@ function Suggestion({ suggestion, status }: Omit<RowProps, "row">) {
   if (suggestion) {
     return (
       <>
-        <VerdictBadge verdict={suggestion.verdict} /> {suggestion.confidence}{" "}
+        <VerdictBadge verdict={suggestion.verdict} /> {suggestion.confidence} confidence{" "}
         <VerifiedBadge issues={suggestion.issues} />
         {status === "working" && (
           <LoaderCircle
@@ -216,16 +221,5 @@ function HiddenName({ name }: { name: string }) {
       <span className="group-hover:hidden group-focus:hidden">{maskName(name)}</span>
       <span className="hidden group-hover:inline group-focus:inline">{name}</span>
     </button>
-  );
-}
-
-function RuleTag({ rule }: { rule: HoldingRule }) {
-  return (
-    <Tooltip>
-      <TooltipTrigger className="cursor-help rounded border px-1.5 py-0.5 font-mono text-xs whitespace-nowrap">
-        {rule.id}
-      </TooltipTrigger>
-      <TooltipContent>{rule.text ?? "This night's ruleset has no text for this rule."}</TooltipContent>
-    </Tooltip>
   );
 }

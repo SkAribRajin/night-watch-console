@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { computeFacts, isMoneyOut, type Facts, type MoneyOut } from "./signals";
+import { isBankAccount } from "./night";
 import type { Night } from "./types";
 
 /*
@@ -199,6 +200,40 @@ export function findMissed(night: Night, compiled: Map<string, CompiledRule>): M
     }
   }
   return [...missed.values()].sort((a, b) => a.event.seq - b.event.seq);
+}
+
+/** Where a rule's missed payments went, when every payment it did hold went the other way. */
+export type MissedClue = { ruleId: string; wentInside: boolean; missed: number; held: number };
+
+/** One held payment could differ by chance. */
+const CLUE_MIN_HELD = 2;
+
+/**
+ * Compares the payments that a rule missed with those it held. A pattern is a clue, not a cause: the
+ * night does not say why a payment was not held.
+ */
+export function missedClues(night: Night, missed: Missed[]): MissedClue[] {
+  const events = new Map(night.events.map((event) => [event.seq, event]));
+  /** Inside this bank or not, for transfers; undefined for any other event. */
+  const goesInside = (seq: number) => {
+    const event = events.get(seq);
+    return event?.type === "TRANSFER" ? isBankAccount(night, event.counterparty.account_id) : undefined;
+  };
+  return [...new Set(missed.flatMap(({ ruleIds }) => ruleIds))].flatMap((ruleId) => {
+    const ways = missed
+      .filter(({ ruleIds }) => ruleIds.includes(ruleId))
+      .map(({ event }) => goesInside(event.seq));
+    const heldWays = night.held
+      .filter(({ rule_ids }) => rule_ids.includes(ruleId))
+      .map(({ seq }) => goesInside(seq));
+    const [wentInside] = ways;
+    const isPattern =
+      wentInside !== undefined &&
+      ways.every((way) => way === wentInside) &&
+      heldWays.length >= CLUE_MIN_HELD &&
+      heldWays.every((way) => way === !wentInside);
+    return isPattern ? [{ ruleId, wentInside, missed: ways.length, held: heldWays.length }] : [];
+  });
 }
 
 export const enabledRules = (night: Night) =>

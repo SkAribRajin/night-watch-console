@@ -3,6 +3,7 @@
 import { LoaderCircle, Sparkles } from "lucide-react";
 import { useMemo, useState } from "react";
 import { Card } from "@/components/Card";
+import { Explain } from "@/components/Explain";
 import { Button } from "@/components/ui/button";
 import { currentStory, explainChain } from "@/lib/ai/network";
 import { buildChainInput, checkStory, type ChainStory } from "@/lib/chain-story";
@@ -12,13 +13,17 @@ import { getMask } from "@/lib/mask";
 import { useNightStore, type Saved } from "@/lib/store";
 import type { Night } from "@/lib/types";
 
+/** For people who have never heard the term. */
+export const MULE_CHAIN =
+  "Stolen money is moved quickly through several people's accounts, so that it is hard to follow. The owners are called mules.";
+
 type Props = { night: Night; graph: FlowGraph; chain: Chain };
 
 /** One mule chain: the computed totals first, then the AI's explanation if asked for. */
 export function ChainCard({ night, graph, chain }: Props) {
   return (
     <Card
-      title="Mule chain"
+      title={<Explain meaning={MULE_CHAIN}>Mule chain</Explain>}
       note={`Money sent on through ${formatCount(chain.accounts.length, "account")} within an hour of arriving at each.`}
     >
       <div className="space-y-3 text-sm">

@@ -6,6 +6,10 @@ export const NAV_LINKS = [
   { href: "/audit", label: "Audit" },
 ] as const;
 
+/** The list of missed payments, on the network page. */
+export const MISSED_ID = "missed";
+export const MISSED_HREF = `/network#${MISSED_ID}`;
+
 /** The network page, opened on one case or one chain, or on the whole night. */
 export function networkHref(show: { caseId?: string; chainId?: string } = {}): string {
   if (show.caseId !== undefined) return `/network?case=${encodeURIComponent(show.caseId)}`;

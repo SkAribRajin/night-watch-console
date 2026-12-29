@@ -8,7 +8,8 @@ the background. Names and account numbers are masked in the browser before anyth
 code checks every event number, id and figure in the answer. Analysts decide with the keys A, F, L
 and M; decisions stay in the browser and can be exported from the Audit page. The Network page
 draws where the money went, finds mule chains and shared payees, and lists payments that the
-night's own rules describe but did not hold. The rule lab and the scorecard are still to come.
+night's own rules describe but did not hold; the queue and the case pages warn about these too.
+Each case page shows the suggested verdict, its reasons and the next step first. The rule lab and the scorecard are still to come.
 Features arrive phase by phase, as planned in [docs/BUILD_SPEC.md](docs/BUILD_SPEC.md).
 
 Two made-up nights are included: `data/night-42.json` (the sample) and `data/night-43.json` (upload

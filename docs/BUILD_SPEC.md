@@ -397,23 +397,28 @@ Design every screen for an analyst at midnight with a long queue: one glance to 
 
 ### Queue (`/queue`)
 
-- A table with one row per held case: case id, customer (masked name with a reveal-on-hover option), amount in Taka with thousands separators, event type, the rules that held it (ids, with the English text on hover), the AI suggestion (verdict badge, confidence, Verified badge, or a spinner while processing), and status (OPEN, FRAUD, LEGIT, NEED\_MORE\_INFO).
+- A table with one row per held case: case id, customer (masked name with a reveal-on-hover option), amount in Taka with thousands separators, event type, the rules that held it (short names, with the id and the English text on hover), the AI suggestion (verdict badge, confidence, Verified badge, or a spinner while processing), and status (OPEN, FRAUD, LEGIT, NEED\_MORE\_INFO).
 - Default sort: open cases first; then “Call first” cases (an elderly customer whose memo the AI rated high risk, because a scammer may still be on the phone with them); then by the count of high-severity signals, where a high-risk memo counts as one more; then by amount. Without memo readings (AI down or still working), the memo parts are skipped. “Call first” cases carry a red badge.
 - Above the table, a strip of computed counts: open, decided, how often analysts agreed with the AI, average seconds per decision against the 6-minute baseline.
+- Below the strip, a warning when payments matched a live rule but were not held (they have no row), linking to the list on the network page. While the rules are being checked, or if some could not be, it says so.
 
 ### Case page (`/case/[id]`)
 
-Three columns on a laptop screen, stacked on narrow screens:
+The answer comes first and details are one click away. Stacked on narrow screens:
 
-| Left: evidence | Middle: AI brief | Right: context |
+| Below left: the story | Top, full width: AI suggestion | Below right: why it was flagged |
 | --- | --- | --- |
-| The customer card (segment, age band, home city, account age, days inactive, monthly average) and the timeline: every timeline event as a row with seq, time, type and key fields; the held event highlighted | A large verdict badge with family and confidence; the 2-sentence summary; up to 4 reasons, each with clickable seq chips that scroll the timeline to that event and flash it; counter-evidence; unknowns; next action; the Verified badge and the “Masked before AI” lock | The signals list (section 6), each with its evidence seqs; the memo card (original memo in Noto Sans Bengali, English meaning, flagged phrases highlighted); linked cases with the reason (“same payee X-551”); the English text of the rules that held it |
+| The same step-by-step graph as the network page: every event in order, joined by arrows with the time between them, suspicious steps coloured, the held event highlighted; then a short customer card | A large verdict badge with family and confidence; the 2-sentence summary; the first 3 reasons, each with clickable seq chips that scroll to that step and flash it; the next action; the Verified badge and the “Masked before AI” lock. Folded: a fourth reason, counter-evidence and unknowns, with their numbers in the title; the fold opens by itself when a claim inside it is unsupported | The signals (section 6), each with its evidence seqs and a one-sentence explanation on hover, the low ones folded; the memo card (original memo in Noto Sans Bengali, English meaning, flagged phrases highlighted); linked cases with the reason (“same payee X-551”); the rules that held it by short name, with their English text one click away |
+
+**Missed payments:** when steps of the case matched a live rule but were not held, a warning above the AI suggestion names them, and they carry the “not held” badge. The AI does not receive this.
+
+**Plain words:** the screen never shows code names such as MFS\_CASHOUT (`lib/words.ts`). A rule gets its short name from its own text. The AI and the claim checker keep the original wording.
 
 **The decision bar** stays fixed at the bottom: Accept AI (A), FRAUD (F), LEGIT (L), NEED\_MORE\_INFO (M), an optional note, and the analyst’s name (picked once per session, remembered). After a decision, a toast confirms it and the next open case opens. For NEED\_MORE\_INFO, a “Draft call script” button opens the Bangla script (section 7) in a dialog with a copy button.
 
 **Timing:** start a timer when the case opens and stop it at the decision. Store `seconds_to_decide`. Ignore a decision in the first 0.6 seconds, so a double key press cannot decide the next case unseen.
 
-**If the AI fails:** the middle column shows “AI unavailable: decide from the evidence” with a Retry button. Everything else still works.
+**If the AI fails:** the suggestion card shows “AI unavailable: decide from the evidence” with a Retry button. Everything else still works.
 
 ### Audit (`/audit`)
 
@@ -437,7 +442,7 @@ These three pages carry the “wow” of the demo: the app sees across cases, fi
 
 **Shared payees, in code:** payee accounts that receive transfers from 2 or more customers. Expected: X-551, from A-201 (seq 10, CASE-1) and A-206 (seq 26, CASE-6).
 
-**“Missed by the live rules” panel:** compile the night’s own English rules once at load (with `/api/rule`, cached), evaluate them on every money-out event, and list events that match an enabled rule but are not in `held`. Expected: seq 15 and seq 16, both matched by R-NEW-1, both hops of the mule chain. Show them with a red “not held” badge. A translation is used only if it matches every case the night says that rule held; otherwise the panel names the rule as left out. The same goes for a rule with an unknown term. Rules run in order of priority, and one that says to stop ends the checks for that event.
+**“Missed by the live rules” panel:** compile the night’s own English rules once at load (with `/api/rule`, cached), evaluate them on every money-out event, and list events that match an enabled rule but are not in `held`. Expected: seq 15 and seq 16, both matched by R-NEW-1, both hops of the mule chain. Show them with a red “not held” badge. A translation is used only if it matches every case the night says that rule held; otherwise the panel names the rule as left out. The same goes for a rule with an unknown term. Rules run in order of priority, and one that says to stop ends the checks for that event. If all payments that a rule missed stayed inside this bank and all that it held (2 or more) went to other banks, or the reverse, the panel shows that as a clue, never as the cause.
 
 **Layout:** the page opens on the whole night: a button for every flagged case, the graph, and below it the chains, the missed events and the shared payees. Clicking a case (its button, its red box or its arrow) opens that case alone: its events in order, joined by arrows with the time between them, the money around it, and on the right why it was flagged: the signals, the memo and the rules. Clicking an event number jumps to that step. A chain opens the same way, with an “Explain this chain” button (section 7, call 4), which is also shown on a case that is a step of a chain. The selection is in the address (`/network?case=…`), so Back works and the case page can link to it.
 

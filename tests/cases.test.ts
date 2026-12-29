@@ -89,7 +89,7 @@ describe("wording", () => {
   const event = (seq: number) => night42.events.find((e) => e.seq === seq)!;
 
   it("reads a transfer from the case's side", () => {
-    expect(describeEvent(event(16), "A-208")).toBe("Received 67,000 Taka from A-207 by INTERNAL");
+    expect(describeEvent(event(16), "A-208")).toBe("Received 67,000 Taka from A-207 inside this bank");
     expect(describeEvent(event(16), "A-207")).toMatch(/^Sent 67,000 Taka to Jamal Hossain/);
   });
 

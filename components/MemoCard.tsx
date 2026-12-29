@@ -2,6 +2,7 @@ import { RiskBadge } from "@/components/Badges";
 import { Card } from "@/components/Card";
 import { Memo } from "@/components/Memo";
 import type { MemoReading } from "@/lib/types";
+import { plainWords } from "@/lib/words";
 
 const LANGUAGE: Record<MemoReading["language"], string> = {
   bn: "Bangla",
@@ -42,7 +43,7 @@ export function MemoCard({ memo, reading, failed }: Props) {
             <ul className="space-y-1">
               {flagged.map(({ phrase, pattern, explanation }, i) => (
                 <li key={i}>
-                  <Memo text={phrase} /> <strong>{pattern.replaceAll("_", " ")}</strong>:{" "}
+                  <Memo text={phrase} /> <strong>{plainWords(pattern)}</strong>:{" "}
                   {explanation}
                 </li>
               ))}

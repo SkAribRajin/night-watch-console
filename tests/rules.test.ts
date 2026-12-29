@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   backtest, casesNotReproduced, checkTranslation, compiledRuleSchema, findMissed, holds, valuesSeen,
-  type CompiledRule, type Condition,
+  missedClues, type CompiledRule, type Condition,
 } from "@/lib/rules";
 import type { Night } from "@/lib/types";
 import { loadNight, NIGHTS } from "./helpers";
@@ -73,6 +73,45 @@ describe("missed events", () => {
     expect(approve(5, false)).toEqual([16]);
     expect(approve(99, false)).toEqual([15, 16]);
     expect(approve(5, true)).toEqual([15, 16]);
+  });
+
+  describe("give a clue when they went another way than the held ones", () => {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const clues = (change?: (raw: any) => void) => {
+      const changed = loadNight("night-42", change);
+      return missedClues(changed, findMissed(changed, compileAll(changed)));
+    };
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const event = (raw: any, seq: number) => raw.events.find((item: any) => item.seq === seq);
+    /** Swaps where a transfer went. */
+    const move = (raw: unknown, seq: number, rail: string, account: string) => {
+      const { counterparty } = Object.assign(event(raw, seq), { rail });
+      counterparty.account_id = account;
+    };
+
+    it("on night 42: both inside the bank, all 4 held ones outside", () => {
+      expect(clues()).toEqual([{ ruleId: "R-NEW-1", wentInside: true, missed: 2, held: 4 }]);
+    });
+    it("also the other way round", () => {
+      const found = clues((raw) => {
+        for (const seq of [15, 16]) move(raw, seq, "NPSB", "X-900");
+        for (const seq of [10, 12, 26, 28]) move(raw, seq, "INTERNAL", "A-900");
+      });
+      expect(found).toEqual([{ ruleId: "R-NEW-1", wentInside: false, missed: 2, held: 4 }]);
+    });
+    it("but not when one missed or held payment breaks the pattern", () => {
+      expect(clues((raw) => move(raw, 15, "NPSB", "X-900"))).toEqual([]);
+      expect(clues((raw) => move(raw, 28, "INTERNAL", "A-900"))).toEqual([]);
+    });
+    it("nor with a single held payment to compare with, nor with nothing missed", () => {
+      const few = clues((raw) => {
+        for (const held of raw.held.filter(({ seq }: { seq: number }) => seq !== 28)) {
+          held.rule_ids = held.rule_ids.filter((id: string) => id !== "R-NEW-1");
+        }
+      });
+      expect(few).toEqual([]);
+      expect(missedClues(night, [])).toEqual([]);
+    });
   });
 
   it("match exactly the held event for the rules on agents and cards", () => {

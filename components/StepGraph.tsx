@@ -6,6 +6,7 @@ import type { Step } from "@/lib/cases";
 import { describeEvent, memoOf } from "@/lib/describe";
 import { formatCount, formatGap, formatTime } from "@/lib/format";
 import { cn } from "@/lib/utils";
+import { eventName, readable } from "@/lib/words";
 
 type Props = {
   steps: Step[];
@@ -15,10 +16,12 @@ type Props = {
   missed: Set<number>;
   /** Cases by the seq they hold. */
   caseBySeq: Map<number, string>;
+  /** Where a case number leads. */
+  caseHref: (caseId: string) => string;
 };
 
 /** What happened, one box per event, joined by arrows that say how much time passed. */
-export function StepGraph({ steps, customerId, accountId, missed, caseBySeq }: Props) {
+export function StepGraph({ steps, customerId, accountId, missed, caseBySeq, caseHref }: Props) {
   return (
     <ol className="grid grid-cols-1 gap-y-12 sm:grid-cols-[repeat(auto-fill,minmax(11rem,1fr))] sm:gap-x-16 sm:gap-y-6 sm:pr-16">
       {steps.map((step, i) => (
@@ -28,6 +31,7 @@ export function StepGraph({ steps, customerId, accountId, missed, caseBySeq }: P
             isOther={customerId !== undefined && step.event.customer.id !== customerId}
             accountId={accountId}
             isMissed={missed.has(step.event.seq)}
+            caseHref={caseHref}
             caseId={step.isHeld ? undefined : caseBySeq.get(step.event.seq)}
           />
           {i < steps.length - 1 && <Arrow gap={steps[i + 1].gap!} />}
@@ -43,9 +47,11 @@ type BoxProps = {
   accountId?: string;
   isMissed: boolean;
   caseId?: string;
+  caseHref: (caseId: string) => string;
 };
 
-function StepBox({ step: { event, isHeld, reasons }, isOther, accountId, isMissed, caseId }: BoxProps) {
+function StepBox({ step, isOther, accountId, isMissed, caseId, caseHref }: BoxProps) {
+  const { event, isHeld, reasons } = step;
   const memo = memoOf(event);
   const warnings = reasons.filter(({ severity }) => severity === "high" || severity === "medium");
   const isHigh = warnings.some(({ severity }) => severity === "high");
@@ -64,14 +70,14 @@ function StepBox({ step: { event, isHeld, reasons }, isOther, accountId, isMisse
         <time dateTime={event.ts}>{formatTime(event.ts)}</time>
         {isHeld && <strong className="text-red-700">HELD</strong>}
       </p>
-      <p className="mt-1 font-medium">{event.type.replaceAll("_", " ")}</p>
+      <p className="mt-1 font-medium">{eventName(event.type)}</p>
       <p className="break-words">{describeEvent(event, accountId)}</p>
       {memo && <Memo text={memo} className="break-words text-muted-foreground" />}
       {isOther && <p className="mt-1 text-xs text-muted-foreground">By {event.customer.id}</p>}
       {(isMissed || caseId) && (
         <p className="mt-1 flex flex-wrap gap-2">
           {isMissed && <NotHeldBadge />}
-          {caseId && <CaseLink caseId={caseId} />}
+          {caseId && <CaseLink caseId={caseId} href={caseHref(caseId)} />}
         </p>
       )}
       {isHeld
@@ -82,7 +88,7 @@ function StepBox({ step: { event, isHeld, reasons }, isOther, accountId, isMisse
           )
         : warnings.map(({ id, label, severity }) => (
             <p key={id} className="mt-2 text-xs">
-              <SeverityBadge severity={severity} /> {label}
+              <SeverityBadge severity={severity} /> {readable(label)}
             </p>
           ))}
     </div>

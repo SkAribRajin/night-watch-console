@@ -7,7 +7,8 @@ import { useCallback, useMemo, type ReactNode } from "react";
 import { RiskBadge, SeverityBadge } from "@/components/Badges";
 import { Card } from "@/components/Card";
 import { RulesCard, SignalCard } from "@/components/CaseView";
-import { ChainCard, chainPath } from "@/components/ChainCard";
+import { ChainCard, chainPath, MULE_CHAIN } from "@/components/ChainCard";
+import { Explain } from "@/components/Explain";
 import { FlowGraphView } from "@/components/FlowGraph";
 import { MemoCard } from "@/components/MemoCard";
 import { MissedCard } from "@/components/MissedCard";
@@ -15,8 +16,8 @@ import { CaseLink, Seq } from "@/components/References";
 import { RequireNight } from "@/components/RequireNight";
 import { StepGraph } from "@/components/StepGraph";
 import { buttonVariants } from "@/components/ui/button";
+import { useMissed, type MissedCheck } from "@/components/use-missed";
 import { currentAnswers } from "@/lib/ai/input";
-import { ruleStates, type RuleState } from "@/lib/ai/network";
 import { caseSteps, getCaseFile, toSteps, type CaseFile } from "@/lib/cases";
 import { memoOf } from "@/lib/describe";
 import { formatCount, formatTaka } from "@/lib/format";
@@ -26,10 +27,10 @@ import {
 } from "@/lib/graph";
 import { getMask } from "@/lib/mask";
 import { networkHref } from "@/lib/nav";
-import { findMissed, type Missed } from "@/lib/rules";
 import { caseKey, memoRisks, useNightStore } from "@/lib/store";
 import type { Night } from "@/lib/types";
 import { cn } from "@/lib/utils";
+import { eventName, readable } from "@/lib/words";
 
 export function NetworkView() {
   return <RequireNight>{(night) => <Network night={night} />}</RequireNight>;
@@ -42,14 +43,13 @@ type Findings = {
   chains: Chain[];
   shared: SharedPayee[];
   payers: Map<string, number>;
-  rules: RuleState[];
-  missed: Missed[];
+  check: MissedCheck;
   missedSeqs: Set<number>;
   caseBySeq: Map<number, string>;
 };
 
 function useFindings(night: Night): Findings {
-  const savedRules = useNightStore((state) => state.rules);
+  const check = useMissed(night);
   const facts = useMemo(() => {
     const graph = getGraph(night);
     const shared = findSharedPayees(night);
@@ -62,14 +62,7 @@ function useFindings(night: Night): Findings {
       caseBySeq: new Map(night.held.map(({ seq, case_id }) => [seq, case_id])),
     };
   }, [night]);
-  return useMemo(() => {
-    const rules = ruleStates(night, savedRules);
-    const ready = rules.flatMap(({ id, state, compiled }) =>
-      state === "ready" && compiled ? [[id, compiled] as const] : [],
-    );
-    const missed = findMissed(night, new Map(ready));
-    return { ...facts, rules, missed, missedSeqs: new Set(missed.map(({ event }) => event.seq)) };
-  }, [night, savedRules, facts]);
+  return { ...facts, check, missedSeqs: check.seqs };
 }
 
 function Network({ night }: { night: Night }) {
@@ -139,7 +132,7 @@ function CasePicker({ night, current }: { night: Night; current?: string }) {
                       </>
                     ) : (
                       <>
-                        <SeverityBadge severity={worst.severity} /> {worst.label}
+                        <SeverityBadge severity={worst.severity} /> {readable(worst.label)}
                       </>
                     )}
                   </span>
@@ -156,7 +149,7 @@ function CasePicker({ night, current }: { night: Night; current?: string }) {
 /* ---- The whole night ---- */
 
 function WholeNight({ findings }: { findings: Findings }) {
-  const { night, graph, chains, shared, payers, rules, missed, missedSeqs } = findings;
+  const { night, graph, chains, shared, payers, check, missedSeqs } = findings;
   const router = useRouter();
   const open = useCallback(
     (show: { caseId?: string; chainId?: string }) => router.push(networkHref(show)),
@@ -180,7 +173,7 @@ function WholeNight({ findings }: { findings: Findings }) {
       </section>
       <div className="grid items-start gap-6 lg:grid-cols-3">
         <ChainsCard graph={graph} chains={chains} />
-        <MissedCard night={night} rules={rules} missed={missed} chains={chains} />
+        <MissedCard night={night} check={check} chains={chains} />
         <SharedPayeesCard shared={shared} />
       </div>
     </>
@@ -189,7 +182,7 @@ function WholeNight({ findings }: { findings: Findings }) {
 
 function ChainsCard({ graph, chains }: { graph: FlowGraph; chains: Chain[] }) {
   return (
-    <Card title="Mule chains" note="Money that passed through two or more accounts in a row.">
+    <Card title={<Explain meaning={MULE_CHAIN}>Mule chains</Explain>} note="Money that passed through two or more accounts in a row.">
       {chains.length === 0 && <p className="text-sm text-muted-foreground">None found tonight.</p>}
       <ul className="space-y-4 text-sm">
         {chains.map((chain) => (
@@ -293,7 +286,7 @@ function CaseStory({ file, findings }: { file: CaseFile; findings: Findings }) {
 
   return (
     <StoryLayout
-      title={`${held.case_id}: ${event.type.replaceAll("_", " ")}${"amount" in event ? `, ${formatTaka(event.amount)}` : ""}`}
+      title={`${held.case_id}: ${eventName(event.type)}${"amount" in event ? `, ${formatTaka(event.amount)}` : ""}`}
       action={
         <Link
           href={`/case/${encodeURIComponent(held.case_id)}`}
@@ -304,11 +297,7 @@ function CaseStory({ file, findings }: { file: CaseFile; findings: Findings }) {
       }
       side={
         <>
-          <SignalCard
-            signals={signals}
-            title="Why it was flagged"
-            note="Facts computed from the data. Click a number to see that step."
-          />
+          <SignalCard signals={signals} title="Why it was flagged" />
           {memoOf(event) && (
             <MemoCard
               memo={memoOf(event)}
@@ -341,6 +330,7 @@ function CaseStory({ file, findings }: { file: CaseFile; findings: Findings }) {
           accountId={"account_id" in event ? event.account_id : customer.account_id}
           missed={missedSeqs}
           caseBySeq={caseBySeq}
+          caseHref={(caseId) => networkHref({ caseId })}
         />
       </Card>
       {money.edges.length > 0 && (
@@ -372,7 +362,7 @@ function ChainStoryView({ chain, findings }: { chain: Chain; findings: Findings 
       side={<ChainCard night={night} graph={graph} chain={chain} />}
     >
       <Card title="What happened, step by step" note="Read from left to right, row by row.">
-        <StepGraph steps={steps} missed={missedSeqs} caseBySeq={caseBySeq} />
+        <StepGraph steps={steps} missed={missedSeqs} caseBySeq={caseBySeq} caseHref={(caseId) => networkHref({ caseId })} />
       </Card>
       <Card title="Where the money went">
         <FlowGraphView graph={money} chains={chains} missed={missedSeqs} payers={payers} />

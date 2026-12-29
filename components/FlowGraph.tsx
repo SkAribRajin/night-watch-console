@@ -21,6 +21,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { formatCount, formatNumber, formatTime } from "@/lib/format";
 import { layoutGraph, type Chain, type FlowEdge, type FlowGraph, type FlowNode, type NodeKind } from "@/lib/graph";
 import { cn } from "@/lib/utils";
+import { plainWords } from "@/lib/words";
 
 const NODE = { width: 156, height: 58 };
 const STEP = { x: 250, y: 80 };
@@ -213,7 +214,7 @@ function AccountBox({ data: { flow, payers, isClickable } }: NodeProps<AccountNo
       <p className="line-clamp-2 font-medium break-words">{label}</p>
       {owner && (
         <p className="text-[0.65rem] whitespace-nowrap text-muted-foreground">
-          {owner.segment}, {formatCount(owner.account_age_days, "day")}
+          {plainWords(owner.segment)}, {formatCount(owner.account_age_days, "day")}
         </p>
       )}
       {payers > 0 && (

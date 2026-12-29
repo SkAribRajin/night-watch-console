@@ -5,31 +5,30 @@ import { NotHeldBadge } from "@/components/Badges";
 import { Card } from "@/components/Card";
 import { Seq } from "@/components/References";
 import { Button } from "@/components/ui/button";
-import { translateRules, type RuleState } from "@/lib/ai/network";
+import type { MissedCheck } from "@/components/use-missed";
+import { translateRules } from "@/lib/ai/network";
 import { describeEvent } from "@/lib/describe";
 import { formatCount, formatTime } from "@/lib/format";
 import type { Chain } from "@/lib/graph";
-import type { Missed } from "@/lib/rules";
-import { ruleKey, useNightStore } from "@/lib/store";
+import { MISSED_ID } from "@/lib/nav";
+import { missedClues } from "@/lib/rules";
 import type { Night } from "@/lib/types";
+import { eventName, ruleName } from "@/lib/words";
 
-type Props = { night: Night; rules: RuleState[]; missed: Missed[]; chains: Chain[] };
+type Props = { night: Night; check: MissedCheck; chains: Chain[] };
 
 /** Payments that the bank's own rules describe, but that nobody stopped. */
-export function MissedCard({ night, rules, missed, chains }: Props) {
-  const status = useNightStore((state) => state.aiStatus);
-  // A rule without a failed try is being translated, or waits until the cases have been read.
-  const isWorking = rules.some(({ id, state }) => {
-    const now = status[ruleKey(night, id)];
-    return now === "working" || (state === "missing" && now !== "failed");
-  });
-  const usable = rules.filter(({ state }) => state === "ready").length;
+export function MissedCard({ night, check, chains }: Props) {
+  const { rules, missed, usable } = check;
+  const isWorking = check.state === "working";
   const broken = rules.filter(({ state }) => state === "wrong" || state === "unknown");
   const untranslated = rules.filter(({ state }) => state === "missing");
+  const nameOf = (id: string) => ruleName(rules.find((rule) => rule.id === id)?.text ?? null) ?? "rule";
   const inChain = new Set(chains.flatMap(({ edges }) => edges.map(({ seq }) => seq)));
 
   return (
     <Card
+      id={MISSED_ID}
       title="Missed by the live rules"
       note="The night's own rules, run again by code on every payment."
     >
@@ -39,16 +38,27 @@ export function MissedCard({ night, rules, missed, chains }: Props) {
           {missed.map(({ event, ruleIds }) => (
             <li key={event.seq}>
               <p>
-                <Seq>{event.seq}</Seq> {formatTime(event.ts).slice(0, 5)} · {event.type} <NotHeldBadge />
+                <Seq>{event.seq}</Seq> {formatTime(event.ts).slice(0, 5)} · {eventName(event.type)} <NotHeldBadge />
               </p>
               <p>{describeEvent(event)}</p>
               <p className="text-xs text-muted-foreground">
-                From {event.account_id}. Matches {ruleIds.join(", ")}
+                From {event.account_id}. Matches{" "}
+                {ruleIds.map((id) => `${nameOf(id)} (${id})`).join(", ")}
                 {inChain.has(event.seq) && ". Part of a mule chain"}
               </p>
             </li>
           ))}
         </ul>
+        {missedClues(night, missed).map(({ ruleId, wentInside, missed: count, held }) => (
+          <p key={ruleId} className="rounded bg-blue-50 p-2 text-xs text-blue-950">
+            <strong>A clue:</strong>{" "}
+            {count === 1 ? "the missed payment" : count === 2 ? "both missed payments" : `all ${count} missed payments`}{" "}
+            {wentInside ? "stayed inside this bank" : "went to other banks"}, but all {held} payments
+            held by the rule “{nameOf(ruleId)}” {wentInside ? "went to other banks" : "stayed inside this bank"}.
+            The live system may treat the two differently. The night’s file does not say why a payment
+            was not held.
+          </p>
+        ))}
         {missed.length === 0 && usable > 0 && usable === rules.length && (
           <p>None: every payment that an active rule describes was held.</p>
         )}

@@ -6,11 +6,11 @@ export function Seq({ children }: { children: number }) {
   return <span className="font-mono text-xs text-muted-foreground">#{children}</span>;
 }
 
-/** Opens a case on the network page. */
-export function CaseLink({ caseId }: { caseId: string }) {
+/** Opens a case, on the network page unless told otherwise. */
+export function CaseLink({ caseId, href }: { caseId: string; href?: string }) {
   return (
     <Link
-      href={networkHref({ caseId })}
+      href={href ?? networkHref({ caseId })}
       className="font-medium text-blue-700 underline-offset-4 hover:underline"
     >
       {caseId}

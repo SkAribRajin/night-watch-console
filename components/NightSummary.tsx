@@ -4,6 +4,7 @@ import { buttonVariants } from "@/components/ui/button";
 import { formatNightRange } from "@/lib/format";
 import { countEventsByType } from "@/lib/night";
 import type { Night } from "@/lib/types";
+import { eventName } from "@/lib/words";
 
 export function NightSummary({ night }: { night: Night }) {
   const stats = [
@@ -35,7 +36,7 @@ export function NightSummary({ night }: { night: Night }) {
         <ul className="grid gap-x-8 sm:grid-cols-2">
           {countEventsByType(night).map(([type, count]) => (
             <li key={type} className="flex justify-between border-b py-1.5 text-sm">
-              <span>{type}</span>
+              <span>{eventName(type)}</span>
               <span className="font-medium tabular-nums">{count}</span>
             </li>
           ))}

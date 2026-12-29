@@ -14,8 +14,15 @@ function showEvent(seq: number) {
   });
 }
 
-/** A clickable event number: the proof behind a statement. */
-export function SeqChip({ seq }: { seq: number }) {
+/** A clickable event number: the proof behind a statement. missing: there is no such event here. */
+export function SeqChip({ seq, missing = false }: { seq: number; missing?: boolean }) {
+  if (missing) {
+    return (
+      <span className="rounded border border-amber-500 bg-amber-100 px-1.5 py-0.5 font-mono text-xs text-amber-900">
+        #{seq} not found
+      </span>
+    );
+  }
   return (
     <button
       type="button"

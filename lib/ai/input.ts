@@ -1,9 +1,12 @@
 import { z } from "zod";
 import { getCaseFile } from "../cases";
+import { memoOf } from "../describe";
+import { getMask } from "../mask";
+import type { CaseAi } from "../store";
 import { memoReadingSchema, type MemoReading, type Night, type NightEvent } from "../types";
 
 /** Raise this whenever a prompt or an input changes, so saved answers are asked for again. */
-const VERSION = 3;
+const VERSION = 4;
 
 const compactEvent = z.looseObject({ seq: z.number(), type: z.string(), ts: z.string() });
 
@@ -31,8 +34,8 @@ export const briefInputSchema = z.strictObject({
 export type BriefInput = z.infer<typeof briefInputSchema>;
 
 /**
- * Builds the input of a brief from computed facts. The profile has no name, but a transfer between
- * two customers still names the payee: lib/mask.ts (Phase 5) replaces those.
+ * Builds the input of a brief from computed facts, already masked: this is exactly what is sent.
+ * `memoReading` is the AI's own answer, still masked.
  */
 export function buildBriefInput(
   night: Night,
@@ -41,16 +44,33 @@ export function buildBriefInput(
 ): BriefInput | null {
   const file = getCaseFile(night, caseId);
   if (!file) return null;
-  return {
+  return getMask(night).hide({
     held_event: compact(file.event),
     held_by_rules: file.rules.map(({ id, text }) => text ?? id),
-    customer: file.event.customer,
+    customer: { ...file.event.customer, name: file.customer.name },
     timeline: file.timeline.map(compact),
     related_events: file.related.map(compact),
     signals: file.signals,
     memo_reading: memoReading,
     linked_cases: file.linked.map(({ caseId: case_id, reasons }) => ({ case_id, reasons })),
-  };
+  });
+}
+
+/** The memo of a case's held transaction as the AI may see it, or null when there is none. */
+export function maskedMemo(night: Night, caseId: string): string | null {
+  const held = night.held.find(({ case_id }) => case_id === caseId);
+  const event = night.events.find(({ seq }) => seq === held?.seq);
+  const memo = event ? memoOf(event) : null;
+  return memo && getMask(night).hide({ memo }).memo;
+}
+
+/** The saved answers that still match what we would ask today, and the input of the brief. */
+export function currentAnswers(night: Night, caseId: string, saved: CaseAi = {}) {
+  const text = maskedMemo(night, caseId);
+  const memo = text && saved.memo?.input === fingerprint(text) ? saved.memo : undefined;
+  const input = buildBriefInput(night, caseId, memo?.data ?? null);
+  const brief = input && saved.brief?.input === fingerprint(input) ? saved.brief : undefined;
+  return { text, memo, input, brief };
 }
 
 /** An event without the customer's full profile, which the input gives once. */
@@ -72,11 +92,12 @@ export function fingerprint(input: unknown): string {
 
 /** Drops flagged phrases the memo does not contain, so an invented quote is never shown. */
 export function keepRealPhrases(memo: string, reading: MemoReading): MemoReading {
-  const text = memo.toLowerCase();
+  const simple = (text: string) => text.normalize("NFC").trim().replace(/\s+/g, " ");
+  const text = simple(memo).toLowerCase();
   return {
     ...reading,
-    signals: reading.signals.filter(
-      ({ phrase }) => phrase.trim() !== "" && text.includes(phrase.trim().toLowerCase()),
-    ),
+    signals: reading.signals
+      .map((signal) => ({ ...signal, phrase: simple(signal.phrase) }))
+      .filter(({ phrase }) => phrase !== "" && text.includes(phrase.toLowerCase())),
   };
 }

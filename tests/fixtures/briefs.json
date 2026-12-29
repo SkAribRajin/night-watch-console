@@ -1,0 +1,438 @@
+[
+ {
+  "night": "night-42",
+  "case_id": "CASE-1",
+  "model": "gemini-3.5-flash-lite",
+  "brief": {
+   "verdict": "FRAUD",
+   "family": "ACCOUNT_TAKEOVER",
+   "confidence": "high",
+   "summary": "The account experienced a SIM swap, failed logins, a password reset, and a new beneficiary addition shortly before the unauthorized transfer. This sequence clearly indicates an account takeover.",
+   "reasons": [
+    {
+     "text": "SIM swapped 12 minutes before the transaction.",
+     "seqs": [
+      4
+     ]
+    },
+    {
+     "text": "Two failed logins followed by a password reset via SMS_OTP.",
+     "seqs": [
+      5,
+      6,
+      7
+     ]
+    },
+    {
+     "text": "New payee added just minutes before the transfer.",
+     "seqs": [
+      9
+     ]
+    },
+    {
+     "text": "Transfer amount is significantly higher than the monthly average.",
+     "seqs": [
+      10
+     ]
+    }
+   ],
+   "counter_evidence": [],
+   "unknowns": [
+    "Device history prior to tonight"
+   ],
+   "next_action": "Block the account and contact the customer through a verified independent channel to secure the account."
+  }
+ },
+ {
+  "night": "night-42",
+  "case_id": "CASE-3",
+  "model": "gemini-3.5-flash-lite",
+  "brief": {
+   "verdict": "LEGIT",
+   "family": "NONE",
+   "confidence": "high",
+   "summary": "The transfer of 900000 Taka is a legitimate business payment to a long-standing payee. The customer is transacting from their home location with a verified business purpose.",
+   "reasons": [
+    {
+     "text": "Counterparty is known for 1,025 days.",
+     "seqs": [
+      13
+     ]
+    },
+    {
+     "text": "Transaction occurs from the customer's home location in Chattogram.",
+     "seqs": [
+      13
+     ]
+    },
+    {
+     "text": "Business purpose memo indicates standard invoice payment.",
+     "seqs": [
+      13
+     ]
+    }
+   ],
+   "counter_evidence": [
+    {
+     "text": "Amount is 225% of the customer's monthly average.",
+     "seqs": [
+      13
+     ]
+    }
+   ],
+   "unknowns": [],
+   "next_action": "Release the transaction."
+  }
+ },
+ {
+  "night": "night-42",
+  "case_id": "CASE-4",
+  "model": "gemini-3.5-flash-lite",
+  "brief": {
+   "verdict": "FRAUD",
+   "family": "MULE_ACTIVITY",
+   "confidence": "high",
+   "summary": "The account rapidly cashed out funds received from another account across multiple agents in a short span. This pattern strongly indicates mule activity.",
+   "reasons": [
+    {
+     "text": "Received 67000 Taka and quickly cashed out the exact total across multiple agents.",
+     "seqs": [
+      16,
+      17,
+      18,
+      19
+     ]
+    },
+    {
+     "text": "Performed cash-outs at 3 different MFS agents within 90 minutes.",
+     "seqs": [
+      17,
+      18,
+      19
+     ]
+    },
+    {
+     "text": "The transaction amount is 340 percent of the customer's monthly average.",
+     "seqs": [
+      19
+     ]
+    }
+   ],
+   "counter_evidence": [],
+   "unknowns": [
+    "The relationship between CUST-8 and the sender ACC-7."
+   ],
+   "next_action": "Contact CUST-8 to verify the transfer and rapid cash-outs."
+  }
+ },
+ {
+  "night": "night-42",
+  "case_id": "CASE-5",
+  "model": "gemini-3.5-flash-lite",
+  "brief": {
+   "verdict": "FRAUD",
+   "family": "MULE_ACTIVITY",
+   "confidence": "high",
+   "summary": "The account received a remittance and rapidly passed almost all funds out via an internal transfer and card payments. This pattern strongly indicates mule activity.",
+   "reasons": [
+    {
+     "text": "69,975 Taka sent out after receiving 70,000 Taka 18 minutes before",
+     "seqs": [
+      14,
+      15,
+      20,
+      21,
+      22,
+      23
+     ]
+    },
+    {
+     "text": "Card testing observed with 3 small card payments in the 10 minutes before",
+     "seqs": [
+      20,
+      21,
+      22
+     ]
+    },
+    {
+     "text": "Account is only 40 days old",
+     "seqs": [
+      23
+     ]
+    }
+   ],
+   "counter_evidence": [],
+   "unknowns": [
+    "Customer's actual intent regarding the remittance and rapid pass-through"
+   ],
+   "next_action": "Contact the customer to verify the remittance and subsequent transactions."
+  }
+ },
+ {
+  "night": "night-42",
+  "case_id": "CASE-6",
+  "model": "gemini-3.5-flash-lite",
+  "brief": {
+   "verdict": "FRAUD",
+   "family": "DORMANT_REACTIVATION",
+   "confidence": "high",
+   "summary": "A long-dormant account was abruptly reactivated following a device change to drain funds via a massive transfer to a suspicious new payee. Multiple high-severity signals strongly support a dormant reactivation fraud pattern.",
+   "reasons": [
+    {
+     "text": "Account was inactive for 912 days before this transaction.",
+     "seqs": [
+      26
+     ]
+    },
+    {
+     "text": "Device was changed from DEV-6 to DEV-7 just minutes before.",
+     "seqs": [
+      24
+     ]
+    },
+    {
+     "text": "Transfer amount is 350000, which is 2333% of the monthly average.",
+     "seqs": [
+      26
+     ]
+    },
+    {
+     "text": "Payment is sent to a new payee shared with another customer tonight.",
+     "seqs": [
+      10,
+      26
+     ]
+    }
+   ],
+   "counter_evidence": [
+    {
+     "text": "The transaction memo states property advance.",
+     "seqs": [
+      26
+     ]
+    }
+   ],
+   "unknowns": [
+    "Whether the real customer initiated the transaction or if the account was compromised",
+    "Verification of the property agreement or receipt of the advance payment"
+   ],
+   "next_action": "Contact the customer via phone to verify the device change and property advance transaction."
+  }
+ },
+ {
+  "night": "night-43",
+  "case_id": "CASE-1",
+  "model": "gemini-3.5-flash-lite",
+  "brief": {
+   "verdict": "LEGIT",
+   "family": "NONE",
+   "confidence": "high",
+   "summary": "The transfer to a long-time known business payee originates from the customer's home device and location. The amount slightly exceeds average but is fully consistent with normal business operations.",
+   "reasons": [
+    {
+     "text": "Transfer amount is 125% of the average monthly outflow.",
+     "seqs": [
+      5
+     ]
+    }
+   ],
+   "counter_evidence": [
+    {
+     "text": "The transaction occurs at home in Narayanganj.",
+     "seqs": [
+      5
+     ]
+    },
+    {
+     "text": "The payee has been known for 1,236 days.",
+     "seqs": [
+      5
+     ]
+    }
+   ],
+   "unknowns": [],
+   "next_action": "Release the transaction."
+  }
+ },
+ {
+  "night": "night-43",
+  "case_id": "CASE-3",
+  "model": "gemini-3.5-flash-lite",
+  "brief": {
+   "verdict": "LEGIT",
+   "family": "NONE",
+   "confidence": "high",
+   "summary": "The customer received a remittance and transferred funds to a college for an admission fee from their home location. All signals point to a legitimate educational payment.",
+   "reasons": [
+    {
+     "text": "Transfer matches incoming remittance funds",
+     "seqs": [
+      3,
+      12
+     ]
+    },
+    {
+     "text": "Transaction initiated from home location in Noakhali",
+     "seqs": [
+      12
+     ]
+    },
+    {
+     "text": "Memo indicates a standard educational fee payment",
+     "seqs": [
+      12
+     ]
+    }
+   ],
+   "counter_evidence": [
+    {
+     "text": "New payee never paid before tonight",
+     "seqs": [
+      12
+     ]
+    },
+    {
+     "text": "Amount is 216% of the customer's monthly average",
+     "seqs": [
+      12
+     ]
+    }
+   ],
+   "unknowns": [],
+   "next_action": "Release the transaction."
+  }
+ },
+ {
+  "night": "night-43",
+  "case_id": "CASE-4",
+  "model": "gemini-3.5-flash-lite",
+  "brief": {
+   "verdict": "FRAUD",
+   "family": "ACCOUNT_TAKEOVER",
+   "confidence": "high",
+   "summary": "The account experienced a recent SIM swap, password reset, and new payee addition before a large transfer. This strongly indicates unauthorized access.",
+   "reasons": [
+    {
+     "text": "SIM was swapped 14 minutes before the transfer.",
+     "seqs": [
+      13
+     ]
+    },
+    {
+     "text": "Password was reset via SMS OTP just before the transfer.",
+     "seqs": [
+      17
+     ]
+    },
+    {
+     "text": "A new payee was added 5 minutes before the transfer.",
+     "seqs": [
+      19
+     ]
+    },
+    {
+     "text": "Transfer amount is significantly higher than the monthly average from an away location.",
+     "seqs": [
+      21
+     ]
+    }
+   ],
+   "counter_evidence": [
+    {
+     "text": "The transaction memo states the purpose is business money.",
+     "seqs": [
+      21
+     ]
+    }
+   ],
+   "unknowns": [
+    "Whether the customer personally authorized the SIM swap and password reset."
+   ],
+   "next_action": "Contact the customer immediately via a verified out-of-band channel to verify the recent SIM swap and block the account if unauthorized."
+  }
+ },
+ {
+  "night": "night-43",
+  "case_id": "CASE-5",
+  "model": "gemini-3.5-flash-lite",
+  "brief": {
+   "verdict": "FRAUD",
+   "family": "MULE_ACTIVITY",
+   "confidence": "high",
+   "summary": "The account rapidly cashed out funds across multiple MFS agents shortly after receiving an inbound transfer, matching mule patterns. This behaviour on a young account strongly suggests illicit pass-through activity.",
+   "reasons": [
+    {
+     "text": "Account rapidly cashed out 44,500 Taka after receiving a 45,000 Taka transfer.",
+     "seqs": [
+      24,
+      26,
+      28,
+      29
+     ]
+    },
+    {
+     "text": "Cash-outs occurred at three different MFS agents within 90 minutes.",
+     "seqs": [
+      26,
+      28,
+      29
+     ]
+    },
+    {
+     "text": "Transaction amount represents 290% of the customer's monthly average.",
+     "seqs": [
+      29
+     ]
+    },
+    {
+     "text": "The account is only 28 days old.",
+     "seqs": [
+      29
+     ]
+    }
+   ],
+   "counter_evidence": [],
+   "unknowns": [
+    "True purpose of the incoming transfer memo dhar shodh"
+   ],
+   "next_action": "Block the transaction and contact the customer to verify the MFS cash-outs."
+  }
+ },
+ {
+  "night": "night-43",
+  "case_id": "CASE-6",
+  "model": "gemini-3.5-flash-lite",
+  "brief": {
+   "verdict": "NEED_MORE_INFO",
+   "family": "SOCIAL_ENGINEERING_SCAM",
+   "confidence": "medium",
+   "summary": "An elderly customer is attempting a cash-out following a suspicious phone call claiming to be a bank officer. A direct phone call is needed to verify if the customer is acting under scam pressure.",
+   "reasons": [
+    {
+     "text": "Elderly customer CUST-5 is making an above-average cash-out.",
+     "seqs": [
+      33
+     ]
+    },
+    {
+     "text": "Memo indicates a bank officer instructed the transaction urgently over the phone.",
+     "seqs": [
+      33
+     ]
+    }
+   ],
+   "counter_evidence": [
+    {
+     "text": "The transaction is initiated from the customer's home location in Mymensingh.",
+     "seqs": [
+      33
+     ]
+    }
+   ],
+   "unknowns": [
+    "Whether the customer was directed by a fraudster impersonating a bank official."
+   ],
+   "next_action": "Call CUST-5 to verify the legitimacy of the phone call and transaction purpose."
+  }
+ }
+]

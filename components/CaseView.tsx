@@ -10,10 +10,12 @@ import { MemoCard } from "@/components/MemoCard";
 import { RequireNight } from "@/components/RequireNight";
 import { SeqChip } from "@/components/SeqChip";
 import { Timeline } from "@/components/Timeline";
+import { currentAnswers } from "@/lib/ai/input";
 import { retryCase } from "@/lib/ai/prefetch";
 import { getCaseFile, type CaseFile } from "@/lib/cases";
 import { memoOf } from "@/lib/describe";
 import { formatCount, formatTaka } from "@/lib/format";
+import { getMask } from "@/lib/mask";
 import { caseKey, useNightStore } from "@/lib/store";
 import type { Night } from "@/lib/types";
 
@@ -36,6 +38,9 @@ function Case({ night, caseId }: { night: Night; caseId: string }) {
   const key = caseKey(night, caseId);
   const ai = useNightStore((state) => state.ai[key]);
   const status = useNightStore((state) => state.aiStatus[key]);
+  const answers = useMemo(() => currentAnswers(night, caseId, ai), [night, caseId, ai]);
+  const mask = getMask(night);
+  const reading = useMemo(() => mask.restore(answers.memo?.data), [mask, answers.memo]);
   if (!file) {
     return (
       <p className="text-muted-foreground">
@@ -69,11 +74,22 @@ function Case({ night, caseId }: { night: Night; caseId: string }) {
           )}
         </div>
 
-        <BriefCard brief={ai?.brief} status={status} onRetry={() => void retryCase(night, caseId)} />
+        <BriefCard
+          brief={answers.brief}
+          input={answers.input}
+          memo={answers.text}
+          mask={mask}
+          status={status}
+          onRetry={() => void retryCase(night, caseId)}
+        />
 
         <div className="space-y-6">
           <SignalCard signals={file.signals} />
-          <MemoCard memo={memoOf(event)} reading={ai?.memo?.data} status={status} />
+          <MemoCard
+            memo={memoOf(event)}
+            reading={reading}
+            failed={status === "failed" || answers.brief !== undefined}
+          />
           <LinkedCard linked={file.linked} />
           <RulesCard rules={file.rules} />
         </div>

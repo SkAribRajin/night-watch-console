@@ -4,7 +4,13 @@ import { LoaderCircle } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useMemo, type MouseEvent } from "react";
-import { CallFirstBadge, SeverityBadge, StatusBadge, VerdictBadge } from "@/components/Badges";
+import {
+  CallFirstBadge,
+  SeverityBadge,
+  StatusBadge,
+  VerdictBadge,
+  VerifiedBadge,
+} from "@/components/Badges";
 import { RequireNight } from "@/components/RequireNight";
 import {
   Tooltip,
@@ -12,10 +18,12 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
+import { currentAnswers } from "@/lib/ai/input";
 import { buildQueue, type HoldingRule, type QueueRow } from "@/lib/cases";
 import { formatNumber, maskName } from "@/lib/format";
-import { caseKey, memoRisks, useNightStore, type CaseAi, type CaseAiStatus } from "@/lib/store";
-import type { Night } from "@/lib/types";
+import { caseKey, memoRisks, useNightStore, type CaseAiStatus } from "@/lib/store";
+import type { Night, Verdict } from "@/lib/types";
+import { verifyBrief } from "@/lib/verify";
 
 const COLUMNS = ["Case", "Customer", "Amount (Taka)", "Type", "Held by", "Signals", "AI suggestion", "Status"];
 
@@ -27,6 +35,19 @@ function Queue({ night }: { night: Night }) {
   const ai = useNightStore((state) => state.ai);
   const aiStatus = useNightStore((state) => state.aiStatus);
   const rows = useMemo(() => buildQueue(night, {}, memoRisks(night, ai)), [night, ai]);
+  const suggestions = useMemo(
+    () =>
+      new Map(
+        night.held.map(({ case_id }): [string, AiSuggestion | null] => {
+          const { brief, input } = currentAnswers(night, case_id, ai[caseKey(night, case_id)]);
+          if (!brief || !input) return [case_id, null];
+          const { verdict, confidence } = brief.data;
+          const issues = verifyBrief(brief.data, input).issues.length;
+          return [case_id, { verdict, confidence, issues }];
+        }),
+      ),
+    [night, ai],
+  );
   const open = rows.filter(({ status }) => status === "OPEN").length;
 
   if (rows.length === 0) {
@@ -57,7 +78,7 @@ function Queue({ night }: { night: Night }) {
               <Row
                 key={row.caseId}
                 row={row}
-                brief={ai[caseKey(night, row.caseId)]?.brief}
+                suggestion={suggestions.get(row.caseId) ?? null}
                 status={aiStatus[caseKey(night, row.caseId)]}
               />
             ))}
@@ -68,9 +89,14 @@ function Queue({ night }: { night: Night }) {
   );
 }
 
-type RowProps = { row: QueueRow; brief: CaseAi["brief"]; status: CaseAiStatus | undefined };
+type AiSuggestion = { verdict: Verdict; confidence: string; issues: number };
+type RowProps = {
+  row: QueueRow;
+  suggestion: AiSuggestion | null;
+  status: CaseAiStatus | undefined;
+};
 
-function Row({ row, brief, status }: RowProps) {
+function Row({ row, suggestion, status }: RowProps) {
   const router = useRouter();
   const href = `/case/${encodeURIComponent(row.caseId)}`;
 
@@ -111,7 +137,7 @@ function Row({ row, brief, status }: RowProps) {
         )}
       </td>
       <td className="px-3 py-2.5 whitespace-nowrap text-muted-foreground">
-        <Suggestion brief={brief} status={status} />
+        <Suggestion suggestion={suggestion} status={status} />
       </td>
       <td className="px-3 py-2.5">
         <StatusBadge status={row.status} />
@@ -120,11 +146,12 @@ function Row({ row, brief, status }: RowProps) {
   );
 }
 
-function Suggestion({ brief, status }: Omit<RowProps, "row">) {
-  if (brief) {
+function Suggestion({ suggestion, status }: Omit<RowProps, "row">) {
+  if (suggestion) {
     return (
       <>
-        <VerdictBadge verdict={brief.data.verdict} /> {brief.data.confidence}
+        <VerdictBadge verdict={suggestion.verdict} /> {suggestion.confidence}{" "}
+        <VerifiedBadge issues={suggestion.issues} />
       </>
     );
   }

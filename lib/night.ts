@@ -17,7 +17,8 @@ export type LoadResult =
 export function parseNightText(text: string): LoadResult {
   let raw: unknown;
   try {
-    raw = JSON.parse(text);
+    // NFC: the same Bangla letter can be typed in two ways, and must compare as equal.
+    raw = JSON.parse(text.normalize("NFC"));
   } catch (error) {
     return { ok: false, problems: [describeSyntaxError(error, text)] };
   }

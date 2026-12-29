@@ -85,7 +85,7 @@ describe("what the AI is given", () => {
     return { raw, night: result.night };
   };
 
-  it.each(["night-42", "night-43"])("%s: valid, without truth, and no name in the profile", (name) => {
+  it.each(["night-42", "night-43"])("%s: valid and without truth", (name) => {
     const { raw, night } = load(name);
     const truth = Object.values(JSON.parse(raw).truth as Record<string, { why: string }>);
     for (const { case_id } of night.held) {
@@ -93,7 +93,6 @@ describe("what the AI is given", () => {
       expect(briefInputSchema.safeParse(input).success).toBe(true);
       const text = JSON.stringify(input);
       for (const { why } of truth) expect(text).not.toContain(why);
-      expect(input.customer).not.toHaveProperty("name");
     }
   });
 

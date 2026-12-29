@@ -7,7 +7,7 @@ import type { Brief, MemoReading, MemoRisk, Night } from "./types";
 /** An AI answer with the fingerprint of the input it was given. */
 export type Saved<T> = AiSuccess<T> & { input: string };
 
-/** What the AI has said about one case. */
+/** What the AI has said about one case, still masked: restore it with lib/mask.ts to show it. */
 export type CaseAi = { memo?: Saved<MemoReading>; brief?: Saved<Brief> };
 
 /** working: being read now or waiting its turn. failed: the last try gave no brief. */

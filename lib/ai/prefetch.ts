@@ -1,13 +1,13 @@
 import { buildQueue } from "../cases";
-import { memoOf } from "../describe";
 import { caseKey, memoRisks, useNightStore, type AiHealth, type CaseAi, type CaseAiStatus } from "../store";
 import type { Brief, MemoReading, Night } from "../types";
-import { buildBriefInput, fingerprint } from "./input";
+import { currentAnswers, fingerprint } from "./input";
 import type { AiResult } from "./result";
 
 /*
  * Reads every case in the background, a few at a time.
- * Answers are saved with a fingerprint of their input, so nothing is asked twice.
+ * Everything sent is masked, and answers are saved as they come back, still masked, with a
+ * fingerprint of their input, so nothing is asked twice.
  */
 
 const CASES_AT_ONCE = 3;
@@ -72,31 +72,21 @@ export async function retryCase(night: Night, caseId: string): Promise<void> {
 /** Drops answers that belong to a different input, and marks the case unless it is already done. */
 function prepare(night: Night, caseId: string): void {
   const key = caseKey(night, caseId);
-  const { memo, brief } = freshAnswers(night, caseId);
+  const { memo, brief } = finalAnswers(night, caseId);
   update(key, () => ({ memo, brief }));
   setStatus(key, brief ? undefined : "working");
 }
 
-/** The saved answers for a case that still match what we would ask today. */
-function freshAnswers(night: Night, caseId: string): CaseAi {
-  const saved = useNightStore.getState().ai[caseKey(night, caseId)] ?? {};
-  const text = heldMemo(night, caseId);
-  const memo = text && saved.memo?.input === fingerprint(text) ? saved.memo : undefined;
-  const input = fingerprint(buildBriefInput(night, caseId, memo?.data ?? null));
-  // A brief written without the memo reading is incomplete, so it is not kept as final.
-  const brief = (memo || !text) && saved.brief?.input === input ? saved.brief : undefined;
-  return { memo, brief };
-}
-
-function heldMemo(night: Night, caseId: string): string | null {
-  const held = night.held.find(({ case_id }) => case_id === caseId);
-  const event = night.events.find(({ seq }) => seq === held?.seq);
-  return event ? memoOf(event) : null;
+/** Saved answers worth keeping. A brief written without the memo reading is not final. */
+function finalAnswers(night: Night, caseId: string) {
+  const saved = useNightStore.getState().ai[caseKey(night, caseId)];
+  const { text, memo, input, brief } = currentAnswers(night, caseId, saved);
+  return { text, memo, input, brief: memo || !text ? brief : undefined };
 }
 
 async function readMemo(night: Night, caseId: string, isStopped: () => boolean): Promise<void> {
-  const text = heldMemo(night, caseId);
-  if (!text || freshAnswers(night, caseId).memo) return;
+  const { text, memo: known } = finalAnswers(night, caseId);
+  if (!text || known) return;
   const result = await ask<MemoReading>("/api/memo", { memo: text }, isStopped);
   if (!result.ok) return; // the brief still gets the memo itself
   const memo = { ...result, input: fingerprint(text) };
@@ -105,9 +95,8 @@ async function readMemo(night: Night, caseId: string, isStopped: () => boolean):
 
 async function writeBrief(night: Night, caseId: string, isStopped: () => boolean): Promise<void> {
   const key = caseKey(night, caseId);
-  const { memo, brief } = freshAnswers(night, caseId);
+  const { input, brief } = finalAnswers(night, caseId);
   if (brief) return;
-  const input = buildBriefInput(night, caseId, memo?.data ?? null);
   const result = await ask<Brief>("/api/brief", input, isStopped);
   if (result.ok) {
     update(key, (saved) => ({ ...saved, brief: { ...result, input: fingerprint(input) } }));

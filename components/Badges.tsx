@@ -1,4 +1,5 @@
 import type { CaseStatus } from "@/lib/cases";
+import { formatCount } from "@/lib/format";
 import type { MemoRisk, Severity, Verdict } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
@@ -35,6 +36,18 @@ export function VerdictBadge({ verdict, large }: { verdict: Verdict; large?: boo
   return (
     <span className={cn(BADGE, STATUS_STYLE[verdict], large && "px-2.5 py-1 text-base font-semibold")}>
       {verdict.replaceAll("_", " ")}
+    </span>
+  );
+}
+
+/** What the claim checker found in a brief. */
+export function VerifiedBadge({ issues, long }: { issues: number; long?: boolean }) {
+  if (issues > 0) {
+    return <span className={cn(BADGE, AMBER)}>{formatCount(issues, "unsupported claim")}</span>;
+  }
+  return (
+    <span className={cn(BADGE, GREEN)}>
+      {long ? "Verified: every claim traced to the data" : "Verified"}
     </span>
   );
 }

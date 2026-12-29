@@ -1,3 +1,5 @@
+export const escapeRegExp = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
 /** Cuts a text into parts, marking every place where one of the phrases occurs. */
 export function splitByPhrases(
   text: string,
@@ -7,7 +9,7 @@ export function splitByPhrases(
     .map((phrase) => phrase.trim())
     .filter(Boolean)
     .sort((a, b) => b.length - a.length) // the longest match wins when phrases overlap
-    .map((phrase) => phrase.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
+    .map((phrase) => phrase.split(/\s+/).map(escapeRegExp).join("\\s+"));
   if (wanted.length === 0) return [{ part: text, marked: false }];
   // With one capture group, split() puts the matches at the odd positions.
   return text

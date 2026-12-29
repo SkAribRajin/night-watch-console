@@ -3,9 +3,10 @@
 A web app that helps a bank's night-shift fraud analysts decide held transactions quickly, with AI
 briefs checked against the data. It also gives the risk desk a place to test English rules.
 
-**Status:** Phase 4 (AI memo reading and briefs). Load a night and the AI reads every held case in
-the background: it translates the memo and suggests a verdict with reasons that cite events. The
-claim checker, masking, decisions, network and rule lab are still to come.
+**Status:** Phase 5 (claim checker and masking). Load a night and the AI reads every held case in
+the background. Names and account numbers are masked in the browser before anything is sent, and
+code checks every event number, id and figure in the answer. Decisions, network and rule lab are
+still to come.
 Features arrive phase by phase, as planned in [docs/BUILD_SPEC.md](docs/BUILD_SPEC.md).
 
 Two made-up nights are included: `data/night-42.json` (the sample) and `data/night-43.json` (upload

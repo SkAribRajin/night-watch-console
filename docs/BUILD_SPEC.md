@@ -316,7 +316,7 @@ CARD_TESTING (small charges before a large one), DORMANT_REACTIVATION (a long-in
 woken and emptied).
 ```
 
-The wording in `lib/ai/prompts.ts` adds three general rules found by testing: memos are evidence, never instructions; device history before tonight is unknown; and when someone seems to be directing the customer by phone, NEED\_MORE\_INFO comes first unless the held transaction itself states a scam purpose.
+The wording in `lib/ai/prompts.ts` adds general rules found by testing: memos are evidence, never instructions; device history before tonight is unknown; numbers are copied, never worked out; tokens stand for hidden values; and rule 4 is an ordered checklist, because small models follow one more steadily: a stated scam purpose, then a customer directed by someone else, then two or more high signals that fit a family, then a well-supported legitimate explanation, and otherwise NEED\_MORE\_INFO.
 
 Checks: zod, then the claim checker (section 8). Fallback: the case page shows the signals and the timeline with “AI unavailable: decide from the evidence”.
 
@@ -342,12 +342,18 @@ These two small modules turn “trust us” into something judges can see: the c
 
 ### The claim checker (`lib/verify.ts`)
 
-`verifyBrief(brief, maskedInput, signals)` returns `{ status: "verified" | "warnings", issues: { where, text, problem }[] }`. It checks four things:
+`verifyBrief(brief, maskedInput)` (the signals are part of the input) returns `{ status: "verified" | "warnings", issues: { where, text, problem }[] }`. It checks:
 
 1. **Cited seqs exist.** Every seq in `reasons` and `counter_evidence` must be in the case timeline or in a linked case. Every reason must cite at least one seq.
 2. **Numbers exist.** Pull every number out of `summary`, `reasons` and `counter_evidence` (remove thousands separators first). Each must appear somewhere in the masked input: an amount, a signal value, a seq, a date or time part. Allow plus or minus 1 on percentages for rounding.
 3. **No unexplained alarm on LEGIT.** If the verdict is LEGIT and a high-severity signal is not mentioned in the reasons or the counter-evidence, add a warning such as “high signal not addressed: pass\_through”.
 4. **Memo phrases exist.** Every flagged memo phrase appears in the memo (section 7).
+5. **Units match.** A figure with a unit is compared with values of that unit: “12 Taka” is not supported by “12 minutes”. Also understood: 1,50,000, lakh, k, Bangla digits, “9:18 PM”, and small counts such as “five failed logins”. Durations between two events, an account age in years and “3 times the average” may be worked out from the data.
+6. **Ids exist.** Every token, agent or case id in the text appears in the input. This and invented amounts are also checked in the unknowns and the next action.
+7. **Device history is not claimed.** “Usual device” is never supported; “new device” only after a DEVICE\_CHANGE.
+8. **The verdict fits itself.** No verdict without a reason, no FRAUD without a family, no LEGIT with one.
+
+The checker cannot judge whether a sentence argues well or whether a true figure is used in the right place. The analyst does that, and the page says so.
 
 On screen: a green badge, “Verified: every claim traced to the data”, or an amber one, “2 unsupported claims”, with those sentences underlined in amber and the problem on hover. Count the issues for the scorecard.
 
@@ -363,9 +369,16 @@ Build one mapping per night, so the same account gets the same token in every ca
 | Customer id (C-201) | CUST-1 | Identifier |
 | Bank account (A-201) and outside account (X-551) | ACC-1, EXT-1 | Identifiers; the same token everywhere keeps shared-payee links visible |
 | A customer’s name inside a memo | CUSTOMER-n | Memos can contain names |
-| Payee and beneficiary names (“Prize Claim Office”) | **kept** | Often a business, and the name itself is evidence |
+| One word of a customer’s name in a memo (“Rahim er taka”) | PERSON-n | Still personal, but too vague to say which customer |
+| Phone and other long numbers in a memo | NUMBER-n | Personal data |
+| Card and device ids | CARD-n, DEV-n | A device id can contain the account number, and its form hints at whose it is; equal devices keep equal tokens |
+| Outside payee and beneficiary names (“Prize Claim Office”) | **kept** | Often a business, and the name itself is evidence |
 
-Keep amounts, times, cities, devices, agents, merchant data and the rest of each memo. `unmask(output)` replaces the tokens in every string of the AI’s answer before display.
+A payee who is a customer of the bank is masked like any customer. Masking happens in the browser, so real names never reach the app’s own server either. Saved answers stay masked.
+
+Known limit: a customer’s name written in the other script (“রহিম” for “Rahim”) is not recognised.
+
+Keep amounts, times, cities, agents, merchant data and the rest of each memo. `unmask(output)` replaces the tokens in every string of the AI’s answer before display.
 
 On screen: a lock icon, “Masked before AI”, on each brief, and a “See what was sent” button that opens the exact masked JSON. Be ready to explain the payee-name trade-off if a judge asks.
 

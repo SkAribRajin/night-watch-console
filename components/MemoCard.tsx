@@ -1,7 +1,6 @@
 import { RiskBadge } from "@/components/Badges";
 import { Card } from "@/components/Card";
 import { Memo } from "@/components/Memo";
-import type { CaseAiStatus } from "@/lib/store";
 import type { MemoReading } from "@/lib/types";
 
 const LANGUAGE: Record<MemoReading["language"], string> = {
@@ -14,10 +13,11 @@ const LANGUAGE: Record<MemoReading["language"], string> = {
 type Props = {
   memo: string | null;
   reading: MemoReading | undefined;
-  status: CaseAiStatus | undefined;
+  /** True once the AI has stopped trying to read this memo. */
+  failed: boolean;
 };
 
-export function MemoCard({ memo, reading, status }: Props) {
+export function MemoCard({ memo, reading, failed }: Props) {
   if (!memo) {
     return (
       <Card title="Memo">
@@ -57,7 +57,7 @@ export function MemoCard({ memo, reading, status }: Props) {
         </div>
       ) : (
         <p className="mt-2 text-sm text-muted-foreground">
-          {status === "failed" ? "AI unavailable: read the memo yourself." : "Reading the memo…"}
+          {failed ? "AI unavailable: read the memo yourself." : "Reading the memo…"}
         </p>
       )}
     </Card>

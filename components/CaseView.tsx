@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft, ArrowRight } from "lucide-react";
 import Link from "next/link";
 import { useMemo } from "react";
 import { SeverityBadge } from "@/components/Badges";
@@ -16,6 +16,7 @@ import { rerunCases, retryCase } from "@/lib/ai/prefetch";
 import { getCaseFile, type CaseFile } from "@/lib/cases";
 import { correctionsFor, useDecisionStore } from "@/lib/decisions";
 import { memoOf } from "@/lib/describe";
+import { networkHref } from "@/lib/nav";
 import { formatCount, formatTaka } from "@/lib/format";
 import { getMask } from "@/lib/mask";
 import { caseKey, useNightStore } from "@/lib/store";
@@ -24,12 +25,17 @@ import type { Night } from "@/lib/types";
 export function CaseView({ caseId }: { caseId: string }) {
   return (
     <>
-      <Link
-        href="/queue"
-        className="mb-4 inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground"
-      >
-        <ArrowLeft className="size-4" aria-hidden /> Queue
-      </Link>
+      <p className="mb-4 flex justify-between text-sm text-muted-foreground">
+        <Link href="/queue" className="inline-flex items-center gap-1 hover:text-foreground">
+          <ArrowLeft className="size-4" aria-hidden /> Queue
+        </Link>
+        <Link
+          href={networkHref({ caseId })}
+          className="inline-flex items-center gap-1 hover:text-foreground"
+        >
+          See it in the network <ArrowRight className="size-4" aria-hidden />
+        </Link>
+      </p>
       <RequireNight>{(night) => <Case night={night} caseId={caseId} />}</RequireNight>
     </>
   );
@@ -138,9 +144,11 @@ function CustomerCard({ customer }: { customer: CaseFile["customer"] }) {
   );
 }
 
-function SignalCard({ signals }: { signals: CaseFile["signals"] }) {
+type SignalCardProps = { signals: CaseFile["signals"]; title?: string; note?: string };
+
+export function SignalCard({ signals, title = "Signals", note }: SignalCardProps) {
   return (
-    <Card title="Signals">
+    <Card title={title} note={note}>
       <ul className="space-y-3 text-sm">
         {signals.map(({ id, label, severity, evidence_seqs }) => (
           <li key={id} className="grid grid-cols-[4.5rem_1fr] gap-x-2 gap-y-1">
@@ -183,7 +191,7 @@ function LinkedCard({ linked }: { linked: CaseFile["linked"] }) {
   );
 }
 
-function RulesCard({ rules }: { rules: CaseFile["rules"] }) {
+export function RulesCard({ rules }: { rules: CaseFile["rules"] }) {
   return (
     <Card title="Why it was held">
       {rules.length === 0 && <p className="text-sm text-muted-foreground">No rule is recorded.</p>}

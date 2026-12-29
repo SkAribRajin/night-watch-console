@@ -5,3 +5,10 @@ export const NAV_LINKS = [
   { href: "/rules", label: "Rule lab" },
   { href: "/audit", label: "Audit" },
 ] as const;
+
+/** The network page, opened on one case or one chain, or on the whole night. */
+export function networkHref(show: { caseId?: string; chainId?: string } = {}): string {
+  if (show.caseId !== undefined) return `/network?case=${encodeURIComponent(show.caseId)}`;
+  if (show.chainId !== undefined) return `/network?chain=${encodeURIComponent(show.chainId)}`;
+  return "/network";
+}

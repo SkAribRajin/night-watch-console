@@ -52,6 +52,11 @@ export function VerifiedBadge({ issues, long }: { issues: number; long?: boolean
   );
 }
 
+/** Marks an event that a live rule describes, but that was never stopped. */
+export function NotHeldBadge() {
+  return <span className={cn(BADGE, RED)}>not held</span>;
+}
+
 /** Marks an elderly customer whose memo looks like a scam in progress. */
 export function CallFirstBadge() {
   return <span className={cn(BADGE, RED, "ml-2")}>Call first</span>;

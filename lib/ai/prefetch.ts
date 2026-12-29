@@ -1,10 +1,12 @@
 import type { CallScript, CallScriptInput } from "../call-script";
 import { buildQueue } from "../cases";
 import { correctionsFor, useDecisionStore, verdictsOf } from "../decisions";
-import { caseKey, memoRisks, useNightStore, type AiHealth, type CaseAi, type CaseAiStatus } from "../store";
+import { caseKey, memoRisks, useNightStore, type CaseAi } from "../store";
 import type { Brief, MemoReading, Night } from "../types";
 import { verifyBrief, type Issue } from "../verify";
+import { ask, isReplaced, post, setStatus } from "./ask";
 import { buildBriefInput, currentAnswers, fingerprint, type BriefInput, type Review } from "./input";
+import { translateRules } from "./network";
 import type { AiResult, AiSuccess } from "./result";
 
 /*
@@ -14,21 +16,10 @@ import type { AiResult, AiSuccess } from "./result";
  */
 
 const CASES_AT_ONCE = 3;
-const MAX_WAITS = 6;
 /** How often a brief waits for the stronger models before any model may write it. */
 const STRONG_WAITS = 2;
 /** An analyst is watching, and the standard script is a good answer too. */
 const SCRIPT_WAITS = 1;
-const DEFAULT_WAIT_MS = 15_000;
-const MAX_WAIT_MS = 60_000;
-/** A little longer than the server's own limit, so that the server answers first. */
-const REQUEST_LIMIT_MS = 28_000;
-const SLOW_MS = 10_000;
-
-const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
-
-/** Shared by all workers: when one is told to wait, they all do. */
-let pausedUntil = 0;
 
 /**
  * Reads all memos first, because they decide who to call first, and then writes the briefs in
@@ -45,6 +36,8 @@ export function startPrefetch(night: Night): () => void {
     const order = currentQueue(night);
     const ordered = order.map(({ caseId }) => caseId);
     await forEachCase(ordered, isStopped, (caseId) => writeBrief(night, caseId, isStopped));
+    // Last, because the cases are what the analysts are waiting for.
+    await translateRules(night, isStopped);
   };
   // Starting a moment later lets React's development double-mount cancel the first start for free.
   const timer = setTimeout(() => void run(), 0);
@@ -88,9 +81,6 @@ export async function rerunCases(night: Night, caseIds: string[]): Promise<void>
   for (const caseId of caseIds) setStatus(caseKey(night, caseId), "working");
   await forEachCase(caseIds, isStopped, (caseId) => writeBrief(night, caseId, isStopped, true));
 }
-
-/** Another night was loaded, so answers about this one are no longer wanted. */
-const isReplaced = (night: Night) => () => useNightStore.getState().night !== night;
 
 /** Drafts the call script of one case, unless a saved one still fits. */
 export async function draftCallScript(
@@ -193,56 +183,6 @@ export function isImproved(first: Brief, issues: Issue[], second: Brief, input: 
   return verifyBrief(second, input).issues.length < issues.length;
 }
 
-/** Calls one AI route. When the AI is busy, waits as long as it asks and tries again. */
-async function ask<T>(
-  url: string,
-  body: unknown,
-  isStopped: () => boolean,
-  maxWaits = MAX_WAITS,
-): Promise<AiResult<T>> {
-  for (let waits = 0; ; waits++) {
-    while (pausedUntil > Date.now() && !isStopped()) {
-      await sleep(Math.min(1000, pausedUntil - Date.now()));
-    }
-    if (isStopped()) return { ok: false, kind: "failed", error: "Stopped" };
-
-    const result = await post<T>(url, body);
-    if (result.ok) {
-      setHealth(result.ms > SLOW_MS ? "slow" : "working");
-      return result;
-    }
-    if (result.kind !== "busy" || waits === maxWaits) {
-      setHealth("unavailable");
-      return result;
-    }
-    setHealth("slow");
-    const wait = Math.min(result.retryAfterMs ?? DEFAULT_WAIT_MS, MAX_WAIT_MS);
-    pausedUntil = Math.max(pausedUntil, Date.now() + wait);
-  }
-}
-
-async function post<T>(url: string, body: unknown): Promise<AiResult<T>> {
-  try {
-    const response = await fetch(url, {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify(body),
-      signal: AbortSignal.timeout(REQUEST_LIMIT_MS),
-    });
-    return (await response.json()) as AiResult<T>;
-  } catch {
-    return { ok: false, kind: "failed", error: "The server could not be reached" };
-  }
-}
-
 function update(key: string, change: (saved: CaseAi) => CaseAi): void {
   useNightStore.setState(({ ai }) => ({ ai: { ...ai, [key]: change(ai[key] ?? {}) } }));
-}
-
-function setStatus(key: string, status: CaseAiStatus | undefined): void {
-  useNightStore.setState(({ aiStatus }) => ({ aiStatus: { ...aiStatus, [key]: status } }));
-}
-
-function setHealth(aiHealth: AiHealth): void {
-  useNightStore.setState({ aiHealth });
 }

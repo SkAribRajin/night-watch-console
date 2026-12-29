@@ -13,7 +13,7 @@ export type Issue = { where: string; text: string; problem: string };
 export type Verification = { status: "verified" | "warnings"; issues: Issue[] };
 
 export function verifyBrief(brief: Brief, input: BriefInput): Verification {
-  const evidence = collectEvidence(input);
+  const evidence = collectEvidence(input, eventsOf(input));
   const issues: Issue[] = [];
   const add = (where: string, text: string, problem: string) => {
     const isKnown = issues.some(
@@ -71,16 +71,35 @@ export function verifyBrief(brief: Brief, input: BriefInput): Verification {
 
 /** Amounts and ids in a text, such as a call script, that the input does not contain. */
 export function findInvented(text: string, input: BriefInput): string[] {
-  const evidence = collectEvidence(input);
+  return findProblems(text, input, eventsOf(input), false);
+}
+
+/** Checks a text against any masked input. isClaim: also check figures other than money. */
+export function findProblems(
+  text: string,
+  input: object,
+  events: EvidenceEvent[],
+  isClaim: boolean,
+): string[] {
+  const evidence = collectEvidence(input, events);
   return [
-    ...new Set(splitSentences(text).flatMap((sentence) => checkSentence(sentence, evidence, false))),
+    ...new Set(splitSentences(text).flatMap((sentence) => checkSentence(sentence, evidence, isClaim))),
   ];
 }
 
 /** The event numbers a brief may cite: every one of them has a row on the case page. */
-export function knownSeqs({ held_event, timeline, related_events }: BriefInput): Set<number> {
-  return new Set([held_event, ...timeline, ...related_events].map(({ seq }) => seq));
+export function knownSeqs(input: BriefInput): Set<number> {
+  return new Set(eventsOf(input).map(({ seq }) => seq));
 }
+
+/** An event as the AI receives it. */
+type EvidenceEvent = { seq: number; type: string; ts: string; [field: string]: unknown };
+
+const eventsOf = ({ held_event, timeline, related_events }: BriefInput): EvidenceEvent[] => [
+  ...new Map(
+    [...timeline, ...related_events, held_event].map((event) => [event.seq, event]),
+  ).values(),
+];
 
 export function splitSentences(text: string): string[] {
   return text.split(/(?<=[.!?।])\s+/).filter((sentence) => sentence.trim() !== "");
@@ -194,9 +213,9 @@ type Evidence = {
   hasDeviceChange: boolean;
 };
 
-function collectEvidence(input: BriefInput): Evidence {
+function collectEvidence(input: object, events: EvidenceEvent[]): Evidence {
   const evidence: Evidence = {
-    seqs: knownSeqs(input),
+    seqs: new Set(events.map(({ seq }) => seq)),
     ids: new Set(),
     dates: new Set(),
     times: new Set(),
@@ -242,7 +261,7 @@ function collectEvidence(input: BriefInput): Evidence {
       if (key === "ts") readText(formatTime(value));
     } else if (typeof value === "number") {
       numbers.add(value);
-      if (key === "amount" || key === "avg_monthly_out") byUnit.taka.add(value);
+      if (/^(?:amount|avg_monthly_out|money_in|money_out)$/.test(key)) byUnit.taka.add(value);
       if (key.endsWith("_days")) byUnit.day.add(value);
     } else if (typeof value === "object" && value !== null) {
       for (const [name, item] of Object.entries(value)) walk(item, Array.isArray(value) ? key : name);
@@ -250,11 +269,6 @@ function collectEvidence(input: BriefInput): Evidence {
   };
   walk(input, "");
 
-  const events = [
-    ...new Map(
-      [...input.timeline, ...input.related_events, input.held_event].map((event) => [event.seq, event]),
-    ).values(),
-  ];
   const agents = new Set<unknown>();
   for (const event of events) {
     if (event.type === "LOGIN" && event.success === false) counts["failed login"]++;

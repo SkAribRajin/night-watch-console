@@ -45,6 +45,15 @@ export function formatCount(n: number, noun: string): string {
   return `${wholeNumber.format(n)} ${noun}${n === 1 ? "" : "s"}`;
 }
 
+/** "30 s", "4 min", "1 h 5 min": the time between two events. */
+export function formatGap(ms: number): string {
+  const seconds = Math.max(0, Math.floor(ms / 1000));
+  if (seconds < 60) return `${seconds} s`;
+  const minutes = Math.floor(seconds / 60);
+  if (minutes < 60) return `${minutes} min`;
+  return `${Math.floor(minutes / 60)} h${minutes % 60 ? ` ${minutes % 60} min` : ""}`;
+}
+
 const dateAndTime = new Intl.DateTimeFormat("en-GB", {
   timeZone: TIME_ZONE, day: "numeric", month: "short", hour: "2-digit", minute: "2-digit",
 });

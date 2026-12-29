@@ -4,6 +4,8 @@ import type { Review } from "./ai/input";
 import type { AiSuccess } from "./ai/result";
 import { safeLocalStorage } from "./storage";
 import type { CallScript } from "./call-script";
+import type { ChainStory } from "./chain-story";
+import type { CompiledRule } from "./rules";
 import type { Brief, Correction, MemoReading, MemoRisk, Night } from "./types";
 
 /** An AI answer with the fingerprint of the input it was given. */
@@ -31,12 +33,18 @@ type NightStore = {
   night: Night | null;
   /** AI answers by caseKey(), kept across reloads and nights so none is paid for twice. */
   ai: Record<string, CaseAi>;
+  /** The night's own rules, translated, by ruleKey(). */
+  rules: Record<string, Saved<CompiledRule>>;
+  /** Chain stories by chainKey(), still masked. */
+  stories: Record<string, Saved<ChainStory>>;
   aiStatus: Record<string, CaseAiStatus | undefined>;
   aiHealth: AiHealth;
   setNight: (night: Night) => void;
 };
 
 export const caseKey = (night: Night, caseId: string) => `${night.night}/${caseId}`;
+export const ruleKey = (night: Night, ruleId: string) => `${night.night}#rule#${ruleId}`;
+export const chainKey = (night: Night, chainId: string) => `${night.night}#chain#${chainId}`;
 
 /** The memo risks known so far, by case id, for buildQueue(). */
 export function memoRisks(night: Night, ai: Record<string, CaseAi>): Record<string, MemoRisk> {
@@ -61,6 +69,8 @@ export const useNightStore = create<NightStore>()(
     (set): NightStore => ({
       night: null,
       ai: {},
+      rules: {},
+      stories: {},
       aiStatus: {},
       aiHealth: "unknown",
       setNight: (night) => set({ night }),
@@ -69,7 +79,7 @@ export const useNightStore = create<NightStore>()(
       name: "night-watch",
       version: 1,
       storage: createJSONStorage(() => safeLocalStorage),
-      partialize: ({ night, ai }) => ({ night, ai }),
+      partialize: ({ night, ai, rules, stories }) => ({ night, ai, rules, stories }),
     },
   ),
 );

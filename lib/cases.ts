@@ -98,6 +98,43 @@ export function getCaseFile(night: Night, caseId: string): CaseFile | null {
   };
 }
 
+/** One event of a story, with the signals it is the evidence for. */
+export type Step = {
+  event: NightEvent;
+  isHeld: boolean;
+  reasons: Signal[];
+  /** Milliseconds since the step before, or null for the first. */
+  gap: number | null;
+};
+
+/**
+ * Everything that explains a case, in order: the customer's own events, money received, evidence
+ * from other customers, and `alsoSeqs`, such as the other steps of a mule chain.
+ */
+export function caseSteps(night: Night, file: CaseFile, alsoSeqs: number[] = []): Step[] {
+  const seqs = new Set([
+    ...file.timeline.map(({ seq }) => seq),
+    ...file.related.map(({ seq }) => seq),
+    ...alsoSeqs,
+  ]);
+  return toSteps(night, seqs, file.held.seq, file.signals);
+}
+
+export function toSteps(
+  night: Night,
+  seqs: Set<number>,
+  heldSeq?: number,
+  signals: Signal[] = [],
+): Step[] {
+  const events = night.events.filter(({ seq }) => seqs.has(seq));
+  return events.map((event, i) => ({
+    event,
+    isHeld: event.seq === heldSeq,
+    reasons: signals.filter(({ evidence_seqs }) => evidence_seqs.includes(event.seq)),
+    gap: i === 0 ? null : Date.parse(event.ts) - Date.parse(events[i - 1].ts),
+  }));
+}
+
 /** Other held cases that share this case's payee or customer, with the reason for each link. */
 function linkedCases(
   night: Night,

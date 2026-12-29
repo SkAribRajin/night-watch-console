@@ -15,7 +15,7 @@ const DHAKA_OFFSET = 6 * HOUR;
 const TRUSTED_PAYEE_DAYS = 30;
 
 type EventOf<T extends EventType> = Extract<NightEvent, { type: T }>;
-type MoneyOut = EventOf<"TRANSFER" | "MFS_CASHOUT" | "CARD_TXN">;
+export type MoneyOut = EventOf<"TRANSFER" | "MFS_CASHOUT" | "CARD_TXN">;
 type Credit = EventOf<"TRANSFER" | "SALARY_CREDIT" | "REMITTANCE_IN">;
 
 export type Fact<T> = { value: T; seqs: number[] };
@@ -103,7 +103,7 @@ function append<T>(map: Map<string, T[]>, key: string, item: T): void {
   else map.set(key, [item]);
 }
 
-function isMoneyOut(event: NightEvent): event is MoneyOut {
+export function isMoneyOut(event: NightEvent): event is MoneyOut {
   return event.type === "TRANSFER" || event.type === "MFS_CASHOUT" || event.type === "CARD_TXN";
 }
 

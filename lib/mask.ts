@@ -1,4 +1,5 @@
 import { escapeRegExp } from "./highlight";
+import { isBankAccount } from "./night";
 import type { Night } from "./types";
 
 /*
@@ -19,7 +20,7 @@ export type Mask = {
 
 /** Memos, what the AI wrote about them, and analysts' notes. */
 const MEMO_KEYS = new Set(["memo", "phrase", "english_meaning", "explanation", "what_would_confirm", "note"]);
-const ID_KEYS = new Set(["id", "account_id", "customer_id", "card_id", "device_id", "old_device_id", "new_device_id"]);
+const ID_KEYS = new Set(["id", "account_id", "customer_id", "card_id", "device_id", "old_device_id", "new_device_id", "from", "to"]);
 
 const LETTER_OR_DIGIT = "[\\p{L}\\p{M}\\p{N}]";
 const NOT_AFTER_WORD = `(?<!${LETTER_OR_DIGIT})`;
@@ -105,8 +106,7 @@ function buildMask(night: Night): Mask {
           ? event.beneficiary
           : null;
     if (!payee) continue;
-    const isOurs =
-      /^A-/i.test(payee.account_id) || (event.type === "TRANSFER" && event.rail === "INTERNAL");
+    const isOurs = isBankAccount(night, payee.account_id);
     hideId(payee.account_id, () =>
       isOurs ? `ACC-${nextParty()}` : `EXT-${nextNumber("ext", ["EXT"])}`,
     );

@@ -127,6 +127,24 @@ function describeSyntaxError(error: unknown, text: string): string {
   return `This is not valid JSON: ${message}${where}. Look for a missing comma, quote or bracket just before that point.`;
 }
 
+const bankAccounts = new WeakMap<Night, Set<string>>();
+
+/** True for accounts at this bank: its customers' own, and payees reached without another bank. */
+export function isBankAccount(night: Night, accountId: string): boolean {
+  let accounts = bankAccounts.get(night);
+  if (!accounts) {
+    accounts = new Set(night.customers.map(({ account_id }) => account_id));
+    for (const event of night.events) {
+      if ("account_id" in event) accounts.add(event.account_id);
+      if (event.type === "TRANSFER" && event.rail === "INTERNAL") {
+        accounts.add(event.counterparty.account_id);
+      }
+    }
+    bankAccounts.set(night, accounts);
+  }
+  return accounts.has(accountId) || /^A-/i.test(accountId);
+}
+
 /** Number of events of each type, most common first. */
 export function countEventsByType(night: Night): [EventType, number][] {
   const counts = new Map<EventType, number>();

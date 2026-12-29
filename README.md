@@ -3,11 +3,12 @@
 A web app that helps a bank's night-shift fraud analysts decide held transactions quickly, with AI
 briefs checked against the data. It also gives the risk desk a place to test English rules.
 
-**Status:** Phase 6 (decisions, audit log, call script, analyst corrections). Load a night and the AI reads every held case in
+**Status:** Phase 7 (money network, mule chains, missed payments). Load a night and the AI reads every held case in
 the background. Names and account numbers are masked in the browser before anything is sent, and
 code checks every event number, id and figure in the answer. Analysts decide with the keys A, F, L
-and M; decisions stay in the browser and can be exported from the Audit page. Network and rule lab
-are still to come.
+and M; decisions stay in the browser and can be exported from the Audit page. The Network page
+draws where the money went, finds mule chains and shared payees, and lists payments that the
+night's own rules describe but did not hold. The rule lab and the scorecard are still to come.
 Features arrive phase by phase, as planned in [docs/BUILD_SPEC.md](docs/BUILD_SPEC.md).
 
 Two made-up nights are included: `data/night-42.json` (the sample) and `data/night-43.json` (upload

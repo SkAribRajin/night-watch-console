@@ -28,7 +28,7 @@ unavailable.
 | Variable | Purpose |
 | --- | --- |
 | `AI_MODEL` | Model id used for AI calls |
-| `AI_FALLBACK_MODEL` | Optional: faster model used when the main one is busy, slow or invalid |
+| `AI_FALLBACK_MODEL` | Optional: faster models, separated by commas, used in turn when the main one is busy, slow, invalid or out of free requests |
 | `GOOGLE_GENERATIVE_AI_API_KEY` | API key from Google AI Studio (free tier), read only on the server |
 | `AI_COST_INPUT_PER_1M`, `AI_COST_OUTPUT_PER_1M` | Optional, US dollars per million tokens, for the cost display |
 

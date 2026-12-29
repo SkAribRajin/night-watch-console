@@ -55,12 +55,27 @@ describe("callJSON", () => {
     expect(modelsTried()).toEqual(["main", "backup", "backup"]);
   });
 
-  it("does not ask a busy backup twice in a row", async () => {
-    generateObject.mockRejectedValue(apiError(429));
-    await call();
-    generateObject.mockClear();
+  it("asks every model in turn, and none of them again while they rest", async () => {
+    vi.stubEnv("AI_FALLBACK_MODEL", "backup, second");
+    generateObject.mockRejectedValue(apiError(429, '"retryDelay": "17s"'));
+    expect(await call()).toMatchObject({ ok: false, kind: "busy", retryAfterMs: 17_000 });
+    expect(modelsTried()).toEqual(["main", "backup", "second"]);
     expect(await call()).toMatchObject({ ok: false, kind: "busy" });
-    expect(modelsTried()).toEqual(["backup"]);
+    expect(generateObject).toHaveBeenCalledTimes(3);
+  });
+
+  it("retries a single model once after an invalid answer", async () => {
+    vi.stubEnv("AI_FALLBACK_MODEL", "main");
+    generateObject.mockRejectedValue(new Error("bad json"));
+    expect(await call()).toMatchObject({ ok: false, kind: "failed" });
+    expect(modelsTried()).toEqual(["main", "main"]);
+  });
+
+  it("says a busy backup is worth waiting for, even when the main model is out for the day", async () => {
+    generateObject
+      .mockRejectedValueOnce(apiError(429, 'PerDay "retryDelay": "6394s"'))
+      .mockRejectedValueOnce(apiError(503));
+    expect(await call()).toMatchObject({ ok: false, kind: "busy", retryAfterMs: 10_000 });
   });
 
   it("stops at once when the key is refused", async () => {
@@ -69,11 +84,18 @@ describe("callJSON", () => {
     expect(modelsTried()).toEqual(["main"]);
   });
 
-  it("says how long to wait, unless the daily limit is used up", async () => {
-    generateObject.mockRejectedValue(apiError(429, '"retryDelay": "17s"'));
-    expect(await call()).toMatchObject({ ok: false, kind: "busy", retryAfterMs: 17_000 });
+  it("waits for a resting model when the only free one is too slow", async () => {
+    generateObject.mockRejectedValueOnce(apiError(503)).mockResolvedValueOnce(answer);
+    await call(); // the main model now rests
+    generateObject.mockRejectedValue(timeout);
+    expect(await call()).toMatchObject({ ok: false, kind: "busy" });
+  });
+
+  it("does not ask to wait when every daily limit is used up", async () => {
     generateObject.mockRejectedValue(apiError(429, "GenerateRequestsPerDayPerProject"));
     expect(await call()).toMatchObject({ ok: false, kind: "failed" });
+    expect(await call()).toMatchObject({ ok: false, kind: "failed", error: expect.stringContaining("daily") });
+    expect(generateObject).toHaveBeenCalledTimes(2);
   });
 });
 

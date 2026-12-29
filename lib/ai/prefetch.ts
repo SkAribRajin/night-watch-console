@@ -11,7 +11,7 @@ import type { AiResult } from "./result";
  */
 
 const CASES_AT_ONCE = 3;
-const MAX_WAITS = 4;
+const MAX_WAITS = 6;
 const DEFAULT_WAIT_MS = 15_000;
 const MAX_WAIT_MS = 60_000;
 /** A little longer than the server's own limit, so that the server answers first. */

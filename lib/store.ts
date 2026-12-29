@@ -18,6 +18,8 @@ export type CaseAi = {
     review?: Review;
     /** The analyst corrections it was written with. */
     corrections?: Correction[];
+    /** ISO time, so that the scorecard can tell a new answer from an old one. */
+    writtenAt?: string;
   };
   script?: Saved<CallScript>;
 };

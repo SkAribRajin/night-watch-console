@@ -409,7 +409,7 @@ function checkSentence(sentence: string, evidence: Evidence, isClaim: boolean): 
 
   if (isClaim) {
     if (DEVICE_HISTORY.test(sentence) || (!evidence.hasDeviceChange && NEW_DEVICE.test(sentence))) {
-      problems.push("devices used before tonight are not in the data");
+      problems.push("devices used before tonight are not in the data, so nobody can tell whether this one is new or usual");
     }
   }
   return problems;

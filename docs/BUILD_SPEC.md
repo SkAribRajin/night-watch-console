@@ -132,6 +132,7 @@ lib/
   verify.ts                 claim checker (section 8)
   mask.ts                   masking (section 8)
   eval.ts                   scorecard maths; the only importer of the truth store
+  evaluation.ts             whether the scorecard is shown, and when each run started
   ai/client.ts              one helper: callJSON(schemaName, system, user, zodSchema)
   ai/prompts.ts             every system prompt, in one place
 data/night-42.json          the sample night (unchanged)
@@ -471,7 +472,8 @@ Visible only when “Show evaluation” is on. `lib/eval.ts` is the only file th
 - **Trust:** total unsupported claims found by the claim checker.
 - **Speed and cost:** average milliseconds per brief, and average tokens and estimated cost per case (using `AI_COST_INPUT_PER_1M` and `AI_COST_OUTPUT_PER_1M`).
 - **Humans:** how often analysts agreed with the AI, and average seconds per decision against 360.
-- **“Re-run all briefs”** button, and “No answer key in this file” when a night has no truth.
+- **The worst mistakes:** fraud called LEGIT, and honest customers called FRAUD.
+- **“Re-run all briefs”** button. From then on only answers of that run count; cases without one are named and left out, although analysts keep the earlier brief. Briefs written with analyst corrections are pointed out, because they do not measure the AI alone. Also “No answer key in this file” when a night has no truth.
 
 Show numbers exactly as measured on the current run. Never store or show a better earlier result as if it were current: that would count as a faked output.
 

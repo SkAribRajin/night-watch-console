@@ -6,6 +6,9 @@ export const NAV_LINKS = [
   { href: "/audit", label: "Audit" },
 ] as const;
 
+/** In the top bar only while the evaluation is shown. */
+export const SCORECARD_LINK = { href: "/scorecard", label: "Scorecard" } as const;
+
 /** The list of missed payments, on the network page. */
 export const MISSED_ID = "missed";
 export const MISSED_HREF = `/network#${MISSED_ID}`;

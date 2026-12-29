@@ -19,7 +19,7 @@ import { useMissed } from "@/components/use-missed";
 import { currentAnswers } from "@/lib/ai/input";
 import { rerunCases } from "@/lib/ai/prefetch";
 import { buildQueue, type QueueRow } from "@/lib/cases";
-import { correctionsFor, decisionStats, useDecisionStore, verdictsOf } from "@/lib/decisions";
+import { BASELINE_SECONDS, correctionsFor, decisionStats, useDecisionStore, verdictsOf } from "@/lib/decisions";
 import { formatCount, formatNumber, maskName } from "@/lib/format";
 import {
   caseKey,
@@ -32,9 +32,6 @@ import {
 import type { Night, Verdict } from "@/lib/types";
 import { verifyBrief } from "@/lib/verify";
 import { eventName } from "@/lib/words";
-
-/** How long a case takes by hand today (docs/problem.md). */
-const BASELINE_SECONDS = 360;
 
 const COLUMNS = ["Case", "Customer", "Amount (Taka)", "Type", "Held because", "Warning signs", "AI suggestion", "Status"];
 

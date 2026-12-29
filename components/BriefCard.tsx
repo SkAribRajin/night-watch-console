@@ -122,9 +122,18 @@ function BriefContent({ saved, input, memo, mask, children }: ContentProps) {
             <div>
               <VerifiedBadge issues={issues.length} long />
               {issues.length > 0 && (
-                <ul className="mt-2 list-disc space-y-1 pl-5 text-xs text-amber-900">
-                  {[...new Set(issues.map(({ problem }) => problem))].map((problem) => (
-                    <li key={problem}>{mask.restore(problem)}</li>
+                <ul className="mt-2 space-y-2 text-xs text-amber-950">
+                  {issues.map(({ where, text, problem }) => (
+                    <li key={`${where} ${text} ${problem}`} className="rounded bg-amber-50 p-2">
+                      {text && (
+                        <p>
+                          <strong>The AI wrote:</strong> “{readable(mask.restore(text))}”
+                        </p>
+                      )}
+                      <p>
+                        <strong>Problem:</strong> {readable(mask.restore(problem))}.
+                      </p>
+                    </li>
                   ))}
                 </ul>
               )}

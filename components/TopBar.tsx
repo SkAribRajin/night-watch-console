@@ -4,8 +4,9 @@ import { MoonStar } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { latestDecisions, useDecisionStore } from "@/lib/decisions";
+import { useEvaluationStore } from "@/lib/evaluation";
 import { formatNightRange } from "@/lib/format";
-import { NAV_LINKS } from "@/lib/nav";
+import { NAV_LINKS, SCORECARD_LINK } from "@/lib/nav";
 import { useNightStore, type AiHealth } from "@/lib/store";
 import { cn } from "@/lib/utils";
 
@@ -20,6 +21,8 @@ export function TopBar() {
   const pathname = usePathname();
   const night = useNightStore((state) => state.night);
   const decisions = useDecisionStore((state) => state.decisions);
+  const { isShown, setShown } = useEvaluationStore();
+  const links = isShown ? [...NAV_LINKS, SCORECARD_LINK] : NAV_LINKS;
   const health = HEALTH[useNightStore((state) => state.aiHealth)];
 
   return (
@@ -30,7 +33,7 @@ export function TopBar() {
           Night Watch Console
         </Link>
         <nav aria-label="Main" className="flex flex-wrap gap-1">
-          {NAV_LINKS.map(({ href, label }) => {
+          {links.map(({ href, label }) => {
             const active =
               pathname === href || (href === "/queue" && pathname.startsWith("/case/"));
             return (
@@ -62,6 +65,18 @@ export function TopBar() {
             </span>
           </p>
         )}
+        <button
+          type="button"
+          role="switch"
+          aria-checked={isShown}
+          onClick={() => setShown(!isShown)}
+          className={cn("flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground", !night && "ml-auto")}
+        >
+          <span className={cn("flex h-4 w-7 items-center rounded-full bg-neutral-400 p-0.5", isShown && "justify-end bg-blue-700")} aria-hidden>
+            <span className="size-3 rounded-full bg-white" />
+          </span>
+          Show evaluation
+        </button>
       </div>
     </header>
   );

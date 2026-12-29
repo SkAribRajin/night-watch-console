@@ -122,6 +122,9 @@ export function outcomeOf(decision: Decision, log: Decision[]): Outcome {
   return decision.aiVerdict === "NEED_MORE_INFO" && wasPending ? "resolved" : "overridden";
 }
 
+/** How long a case takes by hand today (docs/problem.md). */
+export const BASELINE_SECONDS = 360;
+
 export type DecisionStats = {
   decided: number;
   /** Percent of the cases with an AI brief, or null when there are none. */

@@ -138,7 +138,12 @@ async function writeBrief(
     const checked = await reviewOnce(result, input);
     update(key, (saved) => ({
       ...saved,
-      brief: { ...checked, corrections, input: fingerprint(input) },
+      brief: {
+        ...checked,
+        corrections,
+        input: fingerprint(input),
+        writtenAt: new Date().toISOString(),
+      },
     }));
   }
   if (!isStopped()) setStatus(key, result.ok ? undefined : "failed");
